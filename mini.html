@@ -1,0 +1,2898 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>子銘的小小方塊世界 · Mini Minecraft</title>
+  <style>
+    :root {
+      --bg-glass: rgba(255, 255, 255, 0.86);
+      --bg-glass-strong: rgba(255, 255, 255, 0.95);
+      --bg-dark-glass: rgba(24, 34, 52, 0.72);
+      --text-main: #1e293b;
+      --text-sub: #475569;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #3b82f6;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --border-soft: rgba(255, 255, 255, 0.65);
+      --shadow-card: 0 12px 32px rgba(15, 23, 42, 0.14);
+      --shadow-pill: 0 4px 14px rgba(15, 23, 42, 0.12);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background: #87ceeb;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* HUD Layer */
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+      z-index: 10;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #22c55e, #10b981);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .btn {
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 999px;
+      padding: 8px 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-soft);
+      color: var(--text-main);
+      box-shadow: var(--shadow-pill);
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      background: var(--bg-glass-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn.active-dig {
+      background: linear-gradient(135deg, #fb923c, #f97316);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .btn.active-place {
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .btn.active-blue {
+      background: linear-gradient(135deg, #60a5fa, #3b82f6);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 3px;
+      box-shadow: var(--shadow-pill);
+      gap: 4px;
+    }
+
+    .mode-switch .btn {
+      box-shadow: none;
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+    }
+
+    .mode-switch .btn.active-dig {
+      background: linear-gradient(135deg, #fb923c, #f97316);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(249, 115, 22, 0.35);
+    }
+
+    .mode-switch .btn.active-place {
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Hearts & Stats */
+    .hearts {
+      display: inline-flex;
+      gap: 2px;
+      font-size: 14px;
+    }
+
+    /* Sub-row below top bar (Paperdoll on left, Quest card on right — never overlaps top buttons!) */
+    .hud-top-area {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .hud-subrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-top: 10px;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    /* Corner Mini Character (Paperdoll in First-Person) */
+    .avatar-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 18px;
+      box-shadow: var(--shadow-pill);
+      padding: 8px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      pointer-events: none;
+    }
+
+    .avatar-card canvas {
+      display: block;
+      width: 64px;
+      height: 76px;
+      image-rendering: pixelated;
+    }
+
+    .avatar-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    /* Quest / Task Card */
+    .quest-panel {
+      width: 240px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      padding: 12px 14px;
+      pointer-events: auto;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .quest-panel.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+
+    .quest-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    .quest-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quest-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--text-sub);
+    }
+
+    .quest-item.done {
+      background: rgba(16, 185, 129, 0.16);
+      color: #047857;
+      text-decoration: line-through;
+    }
+
+    /* Crosshair (shown in pointer lock mode) */
+    .crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .crosshair.visible {
+      opacity: 0.9;
+    }
+
+    .crosshair::before,
+    .crosshair::after {
+      content: "";
+      position: absolute;
+      background: #fff;
+      border-radius: 2px;
+      box-shadow: 0 0 3px rgba(0, 0, 0, 0.65);
+    }
+
+    .crosshair::before {
+      left: 10px;
+      top: 3px;
+      width: 2px;
+      height: 16px;
+    }
+
+    .crosshair::after {
+      top: 10px;
+      left: 3px;
+      height: 2px;
+      width: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 25;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom Area: Selected label + Hotbar */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .block-label-pill {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+      pointer-events: none;
+    }
+
+    .hotbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+
+    .slot {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      flex: 0 0 auto;
+      border-radius: 13px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+      padding: 0;
+    }
+
+    .slot:hover {
+      transform: translateY(-2px);
+      background: #fff;
+    }
+
+    .slot.selected {
+      border-color: #10b981;
+      background: #ecfdf5;
+      transform: translateY(-3px) scale(1.06);
+      box-shadow: 0 6px 14px rgba(16, 185, 129, 0.28);
+    }
+
+    .slot canvas {
+      width: 32px;
+      height: 32px;
+      image-rendering: pixelated;
+      border-radius: 5px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+    }
+
+    .slot-num {
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #64748b;
+    }
+
+    .slot-count {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      padding: 0 4px;
+      border-radius: 6px;
+      line-height: 1.35;
+    }
+
+    /* Virtual On-Screen Pad (for mouse/tablet play) */
+    .virtual-pad {
+      position: fixed;
+      bottom: 92px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .virtual-pad.hidden {
+      display: none;
+    }
+
+    .pad-grid {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      padding: 8px;
+      border-radius: 18px;
+      border: 1.5px solid var(--border-soft);
+      box-shadow: var(--shadow-pill);
+    }
+
+    .pad-btn {
+      border: none;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text-main);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+
+    .pad-btn:active {
+      background: #d1fae5;
+      transform: scale(0.94);
+    }
+
+    .pad-actions {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      padding: 8px;
+      border-radius: 18px;
+      border: 1.5px solid var(--border-soft);
+      box-shadow: var(--shadow-pill);
+    }
+
+    .pad-actions .pad-btn {
+      width: 52px;
+      height: 48px;
+      font-size: 13px;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Modals (Start, Help, Menu) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.36);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-glass-strong);
+      border: 2px solid #fff;
+      border-radius: 26px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+    }
+
+    .modal-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .modal-title h1, .modal-title h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-sub {
+      margin: 0 0 18px 0;
+      font-size: 14px;
+      color: var(--text-sub);
+      line-height: 1.6;
+    }
+
+    .section-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #64748b;
+      margin: 14px 0 8px 0;
+      letter-spacing: 0.4px;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .option-grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .choice-card {
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px;
+      background: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .choice-card:hover {
+      border-color: #94a3b8;
+      background: #fff;
+    }
+
+    .choice-card.selected {
+      border-color: #10b981;
+      background: #ecfdf5;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.16);
+    }
+
+    .choice-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .choice-desc {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      flex: 1;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 13px 20px;
+      border-radius: 16px;
+      color: #fff;
+      background: linear-gradient(135deg, #22c55e, #10b981);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      border: 1.5px solid #cbd5e1;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 16px;
+      border-radius: 16px;
+      color: #334155;
+      background: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+    }
+
+    .help-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .help-box {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .help-box strong {
+      display: block;
+      margin-bottom: 3px;
+      color: #0f172a;
+    }
+
+    kbd {
+      display: inline-block;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      font-family: inherit;
+      color: #334155;
+    }
+
+    @media (max-width: 760px) {
+      .hud {
+        padding: 8px 10px;
+      }
+      .pill, .btn {
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+      .option-grid, .option-grid.cols-3, .help-grid {
+        grid-template-columns: 1fr;
+      }
+      .slot {
+        width: 44px;
+        height: 44px;
+      }
+      .quest-panel {
+        width: 205px;
+      }
+      .avatar-card {
+        padding: 6px 8px 4px;
+      }
+      .avatar-card canvas {
+        width: 48px;
+        height: 58px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="crosshair" id="crosshair"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <div class="hud-top-area">
+      <div class="hud-top">
+        <div class="hud-group">
+          <div class="pill">
+            <span class="brand-badge">小小方塊</span>
+            <span id="modeBadge">🌿 創意建造</span>
+          </div>
+          <div class="pill" id="statsPill" title="愛心與方塊統計">
+            <span class="hearts" id="heartsDisplay">❤️❤️❤️❤️❤️</span>
+            <span id="blocksPlacedText">已蓋 0 塊</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="mode-switch" role="group" aria-label="建造工具切換">
+            <button class="btn active-dig" id="btnToolDig" title="左鍵點擊挖掉方塊">⛏️ 挖方塊</button>
+            <button class="btn" id="btnToolPlace" title="左鍵點擊放上方塊">🧱 放方塊</button>
+          </div>
+          <button class="btn" id="btnView" title="切換第一人稱或第三人稱視角">👁️ 第一人稱</button>
+          <button class="btn" id="btnFly" title="在創意模式中飛行">🕊️ 飛行: 關</button>
+          <button class="btn" id="btnDayNight" title="切換白天或星星夜晚">☀️ 白天</button>
+        </div>
+
+        <div class="hud-group">
+          <button class="btn" id="btnQuests" title="查看小小任務">⭐ 任務 <span id="questProgress">0/4</span></button>
+          <button class="btn" id="btnPad" title="開啟螢幕方向鍵">🎮 按鍵</button>
+          <button class="btn" id="btnSound" title="開啟或關閉音效">🔊 音效</button>
+          <button class="btn" id="btnHelp" title="操作教學">❓ 說明</button>
+          <button class="btn" id="btnMenu" title="世界選單與存檔">⚙️ 選單</button>
+        </div>
+      </div>
+
+      <div class="hud-subrow">
+        <!-- Corner Mini Character (Always visible in First-Person) -->
+        <div class="avatar-card" id="avatarCard" aria-label="小小主角狀態">
+          <canvas id="paperdollCanvas" width="64" height="76"></canvas>
+          <div class="avatar-label" id="avatarStatusText">冒險小主角</div>
+        </div>
+
+        <!-- Quest Card -->
+        <div class="quest-panel hidden" id="questPanel">
+          <div class="quest-header">
+            <span>⭐ 小小冒險家任務</span>
+            <button class="btn" id="btnCloseQuests" style="padding: 2px 8px; font-size: 11px;">收起</button>
+          </div>
+          <ul class="quest-list" id="questList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="block-label-pill" id="selectedBlockLabel">草地（左鍵挖方塊，右鍵放方塊）</div>
+      <div class="hotbar" id="hotbar" role="toolbar" aria-label="方塊工具列"></div>
+    </div>
+  </div>
+
+  <!-- Optional On-Screen Virtual Controls -->
+  <div class="virtual-pad hidden" id="virtualPad">
+    <div class="pad-grid">
+      <button class="pad-btn" data-act="turnLeft" title="向左轉">↺</button>
+      <button class="pad-btn" data-act="forward" title="前進">▲</button>
+      <button class="pad-btn" data-act="turnRight" title="向右轉">↻</button>
+      <button class="pad-btn" data-act="left" title="向左走">◀</button>
+      <button class="pad-btn" data-act="backward" title="後退">▼</button>
+      <button class="pad-btn" data-act="right" title="向右走">▶</button>
+    </div>
+    <div class="pad-actions">
+      <button class="pad-btn" data-act="jump" title="跳躍或往上飛">⬆️<span>跳躍</span></button>
+      <button class="pad-btn" data-act="down" title="飛行時下降">⬇️<span>下降</span></button>
+    </div>
+  </div>
+
+  <!-- Start / World Menu Modal -->
+  <div class="modal-backdrop" id="startModal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <h1>🧱 子銘的小小方塊世界</h1>
+        <span class="brand-badge">兒童單人版</span>
+      </div>
+      <p class="modal-sub">歡迎來到專為小朋友設計的迷你 Minecraft！這裡世界大小剛剛好、不會迷路也沒有可怕怪物，盡情發揮創意蓋城堡、交動物朋友吧！</p>
+
+      <div class="section-label">1. 選擇遊戲玩法</div>
+      <div class="option-grid">
+        <button class="choice-card selected" data-mode="creative">
+          <div class="choice-title">🌿 創意建造模式</div>
+          <div class="choice-desc">方塊無限用，還可以按 <strong>F</strong> 或 <strong>飛行鍵</strong> 在天空飛翔！</div>
+        </button>
+        <button class="choice-card" data-mode="adventure">
+          <div class="choice-title">🍎 快樂探險模式</div>
+          <div class="choice-desc">挖到的方塊會收到背包裡再蓋房子，探索世界蒐集寶藏！</div>
+        </button>
+      </div>
+
+      <div class="section-label">2. 選擇世界風景</div>
+      <div class="option-grid cols-3">
+        <button class="choice-card selected" data-biome="meadow">
+          <div class="choice-title">🌳 晴朗綠野</div>
+          <div class="choice-desc">翠綠草地、小池塘與溫馨小木屋。</div>
+        </button>
+        <button class="choice-card" data-biome="island">
+          <div class="choice-title">🏖️ 沙灘小島</div>
+          <div class="choice-desc">金色沙灘與清涼藍藍海水。</div>
+        </button>
+        <button class="choice-card" data-biome="snow">
+          <div class="choice-title">❄️ 雪地童話</div>
+          <div class="choice-desc">白雪山丘與閃亮金色小燈塔。</div>
+        </button>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn-primary" id="btnStartGame">🚀 開始玩遊戲！</button>
+        <button class="btn-secondary" id="btnLoadSaved" style="display: none;">💾 繼續上次的進度</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop hidden" id="helpModal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <h2>📖 小小玩家操作指南</h2>
+        <button class="btn" id="btnCloseHelp">✕</button>
+      </div>
+      <p class="modal-sub">操作很簡單，滑鼠加上幾個按鍵就可以玩得超開心！</p>
+
+      <div class="help-grid">
+        <div class="help-box">
+          <strong>🚶 移動與跳躍</strong>
+          <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或 <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 走路<br />
+          <kbd>空白鍵</kbd> 跳起來（跳上高一格方塊）
+        </div>
+        <div class="help-box">
+          <strong>👀 轉頭看風景</strong>
+          在畫面上<strong>按住滑鼠左鍵拖曳</strong>就能轉動視角，或按 <kbd>Q</kbd> / <kbd>E</kbd> 左右轉頭！
+        </div>
+        <div class="help-box">
+          <strong>⛏️ 挖掉與放上方塊</strong>
+          點選上方 <strong>⛏️ 挖方塊</strong> 或 <strong>🧱 放方塊</strong>，再點擊方塊即可！<br />
+          小秘訣：<strong>滑鼠右鍵</strong>隨時都能直接放方塊喔！
+        </div>
+        <div class="help-box">
+          <strong>🕊️ 天空飛行（創意模式）</strong>
+          按 <kbd>F</kbd> 或點上方「飛行」按鈕，<kbd>空白鍵</kbd> 往上升、<kbd>Shift</kbd> 往下降！
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn-secondary" id="btnBuildHouse">🏠 在面前蓋一座小木屋</button>
+        <button class="btn-secondary" id="btnSaveWorld">💾 儲存目前世界</button>
+        <button class="btn-primary" id="btnResumeFromHelp">繼續冒險！</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================
+      // 1. Constants & Block Registry
+      // =========================================================
+      const WORLD_W = 24;
+      const WORLD_H = 16;
+      const WORLD_D = 24;
+      const STORAGE_KEY = "mini_minecraft_kids_save_v1";
+
+      const BLOCK = {
+        AIR: 0,
+        GRASS: 1,
+        DIRT: 2,
+        STONE: 3,
+        WOOD: 4,
+        LEAVES: 5,
+        PLANKS: 6,
+        BRICK: 7,
+        SAND: 8,
+        GLASS: 9,
+        GOLD: 10,
+        WATER: 11,
+        SNOW: 12,
+      };
+
+      // Palette items shown in hotbar (1..10)
+      const HOTBAR_BLOCKS = [
+        BLOCK.GRASS,
+        BLOCK.DIRT,
+        BLOCK.STONE,
+        BLOCK.PLANKS,
+        BLOCK.WOOD,
+        BLOCK.LEAVES,
+        BLOCK.BRICK,
+        BLOCK.SAND,
+        BLOCK.GLASS,
+        BLOCK.GOLD,
+      ];
+
+      const BLOCK_INFO = {
+        [BLOCK.GRASS]:  { name: "草地",   solid: true,  translucent: false },
+        [BLOCK.DIRT]:   { name: "泥土",   solid: true,  translucent: false },
+        [BLOCK.STONE]:  { name: "石頭",   solid: true,  translucent: false },
+        [BLOCK.WOOD]:   { name: "原木",   solid: true,  translucent: false },
+        [BLOCK.LEAVES]: { name: "樹葉",   solid: true,  translucent: false },
+        [BLOCK.PLANKS]: { name: "木板",   solid: true,  translucent: false },
+        [BLOCK.BRICK]:  { name: "紅磚塊", solid: true,  translucent: false },
+        [BLOCK.SAND]:   { name: "沙子",   solid: true,  translucent: false },
+        [BLOCK.GLASS]:  { name: "透明玻璃", solid: true, translucent: true },
+        [BLOCK.GOLD]:   { name: "閃亮金塊", solid: true, translucent: false },
+        [BLOCK.WATER]:  { name: "清涼海水", solid: false, translucent: true },
+        [BLOCK.SNOW]:   { name: "白雪方塊", solid: true,  translucent: false },
+      };
+
+      // =========================================================
+      // 2. Procedural 16x16 Pixel Texture Atlas (Zero Assets!)
+      // =========================================================
+      // Atlas is 16 tiles wide x 1 tile high (each tile 16x16 -> 256x16)
+      // Tile indices:
+      // 0: grass top, 1: grass side, 2: dirt, 3: stone, 4: wood side, 5: wood top,
+      // 6: leaves, 7: planks, 8: brick, 9: sand, 10: glass, 11: gold,
+      // 12: water, 13: snow top, 14: snow side, 15: wool/mob white
+      const TILE_COUNT = 16;
+      const TILE_SIZE = 16;
+
+      function createAtlasCanvas() {
+        const canvas = document.createElement("canvas");
+        canvas.width = TILE_COUNT * TILE_SIZE;
+        canvas.height = TILE_SIZE;
+        const ctx = canvas.getContext("2d");
+
+        // Deterministic PRNG for pixel textures
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+
+        function fillTileNoise(tileIdx, baseRgb, variation) {
+          const ox = tileIdx * TILE_SIZE;
+          for (let y = 0; y < TILE_SIZE; y++) {
+            for (let x = 0; x < TILE_SIZE; x++) {
+              const d = Math.floor((rand() - 0.5) * variation * 2);
+              const r = Math.max(0, Math.min(255, baseRgb[0] + d));
+              const g = Math.max(0, Math.min(255, baseRgb[1] + d));
+              const b = Math.max(0, Math.min(255, baseRgb[2] + d));
+              ctx.fillStyle = `rgb(${r},${g},${b})`;
+              ctx.fillRect(ox + x, y, 1, 1);
+            }
+          }
+        }
+
+        // 0: Grass top
+        fillTileNoise(0, [98, 189, 76], 18);
+        // 2: Dirt
+        fillTileNoise(2, [142, 98, 62], 16);
+        // 1: Grass side (dirt base + green grass cap)
+        ctx.drawImage(canvas, 2 * 16, 0, 16, 16, 1 * 16, 0, 16, 16);
+        for (let x = 0; x < 16; x++) {
+          const h = 3 + ((x * 7) % 3);
+          for (let y = 0; y < h; y++) {
+            const g = 175 + Math.floor(rand() * 25);
+            ctx.fillStyle = `rgb(90, ${g}, 70)`;
+            ctx.fillRect(16 + x, y, 1, 1);
+          }
+        }
+        // 3: Stone
+        fillTileNoise(3, [148, 156, 166], 16);
+        // 4: Wood bark side
+        fillTileNoise(4, [120, 82, 48], 10);
+        for (let x = 0; x < 16; x += 3) {
+          ctx.fillStyle = "rgba(70, 44, 22, 0.45)";
+          ctx.fillRect(4 * 16 + x, 0, 1, 16);
+        }
+        // 5: Wood top (rings)
+        fillTileNoise(5, [196, 152, 98], 8);
+        ctx.strokeStyle = "#8a5a2f";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(5 * 16 + 1.5, 1.5, 13, 13);
+        ctx.strokeRect(5 * 16 + 4.5, 4.5, 7, 7);
+
+        // 6: Leaves
+        fillTileNoise(6, [66, 160, 68], 22);
+        for (let i = 0; i < 18; i++) {
+          ctx.fillStyle = "rgba(134, 239, 172, 0.4)";
+          ctx.fillRect(6 * 16 + Math.floor(rand() * 15), Math.floor(rand() * 15), 2, 1);
+        }
+
+        // 7: Planks
+        fillTileNoise(7, [206, 158, 98], 10);
+        ctx.fillStyle = "rgba(120, 74, 34, 0.55)";
+        for (let y of [0, 4, 8, 12]) {
+          ctx.fillRect(7 * 16, y, 16, 1);
+        }
+        ctx.fillRect(7 * 16 + 7, 0, 1, 4);
+        ctx.fillRect(7 * 16 + 12, 4, 1, 4);
+        ctx.fillRect(7 * 16 + 4, 8, 1, 4);
+        ctx.fillRect(7 * 16 + 10, 12, 1, 4);
+
+        // 8: Brick
+        fillTileNoise(8, [194, 86, 68], 12);
+        ctx.fillStyle = "#e2e8f0";
+        for (let y of [0, 4, 8, 12]) {
+          ctx.fillRect(8 * 16, y, 16, 1);
+        }
+        for (let y = 0; y < 16; y += 8) {
+          ctx.fillRect(8 * 16 + 7, y, 1, 4);
+          ctx.fillRect(8 * 16 + 15, y + 4, 1, 4);
+        }
+
+        // 9: Sand
+        fillTileNoise(9, [242, 218, 148], 12);
+
+        // 10: Glass (translucent sky blue with crisp white frame)
+        ctx.clearRect(10 * 16, 0, 16, 16);
+        ctx.fillStyle = "rgba(165, 232, 255, 0.36)";
+        ctx.fillRect(10 * 16, 0, 16, 16);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fillRect(10 * 16, 0, 16, 1);
+        ctx.fillRect(10 * 16, 15, 16, 1);
+        ctx.fillRect(10 * 16, 0, 1, 16);
+        ctx.fillRect(10 * 16 + 15, 0, 1, 16);
+        ctx.fillRect(10 * 16 + 3, 3, 3, 1);
+        ctx.fillRect(10 * 16 + 3, 4, 1, 2);
+
+        // 11: Gold block
+        fillTileNoise(11, [250, 204, 21], 14);
+        ctx.fillStyle = "rgba(254, 249, 195, 0.75)";
+        ctx.fillRect(11 * 16 + 1, 1, 14, 1);
+        ctx.fillRect(11 * 16 + 1, 1, 1, 14);
+        ctx.fillStyle = "rgba(202, 138, 4, 0.6)";
+        ctx.fillRect(11 * 16 + 1, 14, 14, 1);
+        ctx.fillRect(11 * 16 + 14, 1, 1, 14);
+
+        // 12: Water
+        ctx.clearRect(12 * 16, 0, 16, 16);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.68)";
+        ctx.fillRect(12 * 16, 0, 16, 16);
+        ctx.fillStyle = "rgba(224, 242, 254, 0.55)";
+        ctx.fillRect(12 * 16 + 2, 3, 5, 1);
+        ctx.fillRect(12 * 16 + 8, 9, 6, 1);
+        ctx.fillRect(12 * 16 + 3, 13, 4, 1);
+
+        // 13: Snow top
+        fillTileNoise(13, [241, 248, 255], 8);
+        // 14: Snow side
+        ctx.drawImage(canvas, 2 * 16, 0, 16, 16, 14 * 16, 0, 16, 16);
+        for (let x = 0; x < 16; x++) {
+          const h = 4 + ((x * 5) % 3);
+          ctx.fillStyle = "#f1f5f9";
+          ctx.fillRect(14 * 16 + x, 0, 1, h);
+        }
+
+        // 15: Soft cream/white for mobs & player parts
+        fillTileNoise(15, [248, 250, 252], 6);
+
+        return canvas;
+      }
+
+      const atlasCanvas = createAtlasCanvas();
+
+      function getBlockFaceTile(blockId, faceIdx) {
+        // faceIdx: 0:+Y(top), 1:-Y(bottom), 2:+Z, 3:-Z, 4:+X, 5:-X
+        switch (blockId) {
+          case BLOCK.GRASS:
+            return faceIdx === 0 ? 0 : faceIdx === 1 ? 2 : 1;
+          case BLOCK.DIRT:
+            return 2;
+          case BLOCK.STONE:
+            return 3;
+          case BLOCK.WOOD:
+            return (faceIdx === 0 || faceIdx === 1) ? 5 : 4;
+          case BLOCK.LEAVES:
+            return 6;
+          case BLOCK.PLANKS:
+            return 7;
+          case BLOCK.BRICK:
+            return 8;
+          case BLOCK.SAND:
+            return 9;
+          case BLOCK.GLASS:
+            return 10;
+          case BLOCK.GOLD:
+            return 11;
+          case BLOCK.WATER:
+            return 12;
+          case BLOCK.SNOW:
+            return faceIdx === 0 ? 13 : faceIdx === 1 ? 2 : 14;
+          default:
+            return 3;
+        }
+      }
+
+      // =========================================================
+      // 3. Simple Kid-Friendly Web Audio Synthesizer
+      // =========================================================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freqStart, freqEnd, duration, type = "triangle", gainVal = 0.12) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      const SFX = {
+        dig() { playTone(210, 95, 0.09, "square", 0.08); },
+        place() { playTone(320, 480, 0.08, "triangle", 0.12); },
+        jump() { playTone(260, 520, 0.12, "sine", 0.09); },
+        chime() {
+          playTone(523, 659, 0.12, "sine", 0.1);
+          setTimeout(() => playTone(659, 880, 0.18, "sine", 0.1), 90);
+        },
+        baa() { playTone(340, 290, 0.16, "sawtooth", 0.05); },
+      };
+
+      // =========================================================
+      // 4. WebGL Renderer Setup
+      // =========================================================
+      const canvas = document.getElementById("gameCanvas");
+      const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+      if (!gl) {
+        alert("您的瀏覽器不支援 WebGL，無法顯示 3D 方塊世界。");
+        return;
+      }
+
+      const VS_WORLD = `
+        attribute vec3 aPos;
+        attribute vec2 aUV;
+        attribute float aLight;
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        varying vec2 vUV;
+        varying float vLight;
+        varying float vDist;
+        void main() {
+          vec4 viewPos = uView * vec4(aPos, 1.0);
+          vDist = -viewPos.z;
+          vUV = aUV;
+          vLight = aLight;
+          gl_Position = uProj * viewPos;
+        }
+      `;
+
+      const FS_WORLD = `
+        precision mediump float;
+        uniform sampler2D uTex;
+        uniform vec3 uFogColor;
+        uniform float uAmbient;
+        varying vec2 vUV;
+        varying float vLight;
+        varying float vDist;
+        void main() {
+          vec4 tex = texture2D(uTex, vUV);
+          if (tex.a < 0.08) discard;
+          vec3 lit = tex.rgb * (vLight * uAmbient);
+          float fogFactor = clamp((vDist - 22.0) / 28.0, 0.0, 0.85);
+          vec3 finalCol = mix(lit, uFogColor, fogFactor);
+          gl_FragColor = vec4(finalCol, tex.a);
+        }
+      `;
+
+      const VS_COLOR = `
+        attribute vec3 aPos;
+        attribute vec4 aCol;
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        varying vec4 vCol;
+        void main() {
+          vCol = aCol;
+          gl_Position = uProj * uView * vec4(aPos, 1.0);
+        }
+      `;
+
+      const FS_COLOR = `
+        precision mediump float;
+        varying vec4 vCol;
+        void main() {
+          gl_FragColor = vCol;
+        }
+      `;
+
+      function compileShader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      }
+
+      function createProgram(vs, fs) {
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vs));
+        gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(prog));
+        }
+        return prog;
+      }
+
+      const progWorld = createProgram(VS_WORLD, FS_WORLD);
+      const progColor = createProgram(VS_COLOR, FS_COLOR);
+
+      const locW = {
+        aPos: gl.getAttribLocation(progWorld, "aPos"),
+        aUV: gl.getAttribLocation(progWorld, "aUV"),
+        aLight: gl.getAttribLocation(progWorld, "aLight"),
+        uProj: gl.getUniformLocation(progWorld, "uProj"),
+        uView: gl.getUniformLocation(progWorld, "uView"),
+        uTex: gl.getUniformLocation(progWorld, "uTex"),
+        uFogColor: gl.getUniformLocation(progWorld, "uFogColor"),
+        uAmbient: gl.getUniformLocation(progWorld, "uAmbient"),
+      };
+
+      const locC = {
+        aPos: gl.getAttribLocation(progColor, "aPos"),
+        aCol: gl.getAttribLocation(progColor, "aCol"),
+        uProj: gl.getUniformLocation(progColor, "uProj"),
+        uView: gl.getUniformLocation(progColor, "uView"),
+      };
+
+      // Upload atlas texture
+      const atlasTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      // Buffers
+      const solidBuf = gl.createBuffer();
+      const transBuf = gl.createBuffer();
+      const dynColorBuf = gl.createBuffer();
+      let solidVertCount = 0;
+      let transVertCount = 0;
+
+      // =========================================================
+      // 5. Minimal Matrix Math Helpers
+      // =========================================================
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad / 2);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0,
+        ]);
+      }
+
+      function mat4LookAt(eye, target, up) {
+        let zx = eye[0] - target[0];
+        let zy = eye[1] - target[1];
+        let zz = eye[2] - target[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+
+        let xx = up[1] * zz - up[2] * zy;
+        let xy = up[2] * zx - up[0] * zz;
+        let xz = up[0] * zy - up[1] * zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1,
+        ]);
+      }
+
+      // =========================================================
+      // 6. Voxel World Data & Biome Generator
+      // =========================================================
+      const world = new Uint8Array(WORLD_W * WORLD_H * WORLD_D);
+      const idx = (x, y, z) => x + z * WORLD_W + y * WORLD_W * WORLD_D;
+
+      function inBounds(x, y, z) {
+        return x >= 0 && x < WORLD_W && y >= 0 && y < WORLD_H && z >= 0 && z < WORLD_D;
+      }
+
+      function getBlock(x, y, z) {
+        if (!inBounds(x, y, z)) return BLOCK.AIR;
+        return world[idx(x, y, z)];
+      }
+
+      function setBlock(x, y, z, id) {
+        if (!inBounds(x, y, z)) return;
+        world[idx(x, y, z)] = id;
+      }
+
+      function isSolid(x, y, z) {
+        const b = getBlock(x, y, z);
+        return b !== BLOCK.AIR && BLOCK_INFO[b] && BLOCK_INFO[b].solid;
+      }
+
+      function placeTree(tx, ty, tz) {
+        if (ty + 5 >= WORLD_H) return;
+        for (let y = 0; y < 3; y++) setBlock(tx, ty + y, tz, BLOCK.WOOD);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            for (let dy = 2; dy <= 3; dy++) {
+              if (dx === 0 && dz === 0 && dy === 2) continue;
+              setBlock(tx + dx, ty + dy, tz + dz, BLOCK.LEAVES);
+            }
+          }
+        }
+        setBlock(tx, ty + 4, tz, BLOCK.LEAVES);
+      }
+
+      function placeStarterCabin(bx, by, bz) {
+        // Cozy 5x4x5 wooden house with glass windows & gold treasure inside
+        for (let dx = 0; dx < 5; dx++) {
+          for (let dz = 0; dz < 5; dz++) {
+            setBlock(bx + dx, by - 1, bz + dz, BLOCK.PLANKS);
+            for (let dy = 0; dy < 3; dy++) {
+              const isEdge = dx === 0 || dx === 4 || dz === 0 || dz === 4;
+              if (!isEdge) {
+                setBlock(bx + dx, by + dy, bz + dz, BLOCK.AIR);
+              } else if (dy === 1 && ((dx === 2 && dz === 4) || (dz === 2 && (dx === 0 || dx === 4)))) {
+                setBlock(bx + dx, by + dy, bz + dz, BLOCK.GLASS);
+              } else if (dz === 0 && dx === 2 && (dy === 0 || dy === 1)) {
+                setBlock(bx + dx, by + dy, bz + dz, BLOCK.AIR); // doorway
+              } else {
+                setBlock(bx + dx, by + dy, bz + dz, (dx + dz) % 4 === 0 ? BLOCK.WOOD : BLOCK.PLANKS);
+              }
+            }
+            setBlock(bx + dx, by + 3, bz + dz, BLOCK.BRICK);
+          }
+        }
+        setBlock(bx + 2, by, bz + 2, BLOCK.GOLD);
+      }
+
+      function generateWorld(biome) {
+        world.fill(BLOCK.AIR);
+        const waterLevel = 4;
+
+        for (let x = 0; x < WORLD_W; x++) {
+          for (let z = 0; z < WORLD_D; z++) {
+            // Smooth hill math
+            const wave1 = Math.sin(x * 0.28 + 0.5) * Math.cos(z * 0.26 + 0.3);
+            const wave2 = Math.sin((x + z) * 0.18) * 0.7;
+            let h = Math.round(5.4 + wave1 * 1.9 + wave2 * 1.1);
+
+            if (biome === "island") {
+              const dist = Math.hypot(x - 11.5, z - 11.5);
+              h = Math.round(7.8 - dist * 0.42 + wave1 * 0.9);
+            } else if (biome === "snow") {
+              h = Math.round(5.8 + wave1 * 2.2 + wave2 * 1.2);
+            }
+
+            h = Math.max(2, Math.min(10, h));
+
+            for (let y = 0; y <= h; y++) {
+              if (y === 0) {
+                setBlock(x, y, z, BLOCK.STONE);
+              } else if (y < h - 1) {
+                setBlock(x, y, z, BLOCK.STONE);
+              } else if (y < h) {
+                setBlock(x, y, z, biome === "island" ? BLOCK.SAND : BLOCK.DIRT);
+              } else {
+                if (biome === "island") {
+                  setBlock(x, y, z, h <= waterLevel + 1 ? BLOCK.SAND : BLOCK.GRASS);
+                } else if (biome === "snow") {
+                  setBlock(x, y, z, BLOCK.SNOW);
+                } else {
+                  setBlock(x, y, z, h <= waterLevel ? BLOCK.SAND : BLOCK.GRASS);
+                }
+              }
+            }
+
+            // Fill water pond / ocean
+            if (h < waterLevel) {
+              for (let y = h + 1; y <= waterLevel; y++) {
+                setBlock(x, y, z, BLOCK.WATER);
+              }
+            }
+          }
+        }
+
+        // Cute trees & landmarks
+        const treeCoords = [
+          [4, 5], [18, 6], [6, 18], [19, 17], [10, 4], [15, 19],
+        ];
+        for (const [tx, tz] of treeCoords) {
+          let topY = -1;
+          for (let y = WORLD_H - 2; y >= 1; y--) {
+            const b = getBlock(tx, y, tz);
+            if (b === BLOCK.GRASS || b === BLOCK.SNOW || b === BLOCK.SAND) {
+              topY = y;
+              break;
+            }
+            if (b === BLOCK.WATER) break;
+          }
+          if (topY > waterLevel) {
+            placeTree(tx, topY + 1, tz);
+          }
+        }
+
+        // Starter cabin near center-back
+        const cx = 14, cz = 8;
+        let baseH = 5;
+        for (let y = WORLD_H - 1; y >= 1; y--) {
+          if (isSolid(cx + 2, y, cz + 2)) {
+            baseH = y;
+            break;
+          }
+        }
+        placeStarterCabin(cx, baseH + 1, cz);
+
+        // Hidden gold treasures for kids to find!
+        setBlock(7, Math.min(12, getGroundY(7, 11) + 1), 11, BLOCK.GOLD);
+        setBlock(18, Math.min(12, getGroundY(18, 12) + 1), 12, BLOCK.GOLD);
+
+        rebuildMesh();
+      }
+
+      function getGroundY(x, z) {
+        const xi = Math.max(0, Math.min(WORLD_W - 1, Math.floor(x)));
+        const zi = Math.max(0, Math.min(WORLD_D - 1, Math.floor(z)));
+        for (let y = WORLD_H - 1; y >= 0; y--) {
+          if (isSolid(xi, y, zi)) return y;
+        }
+        return 1;
+      }
+
+      // =========================================================
+      // 7. Mesh Builder (Face-Culled Voxel Geometry)
+      // =========================================================
+      // 6 faces: [dx, dy, dz, light, corners[4][3]]
+      // Verified strictly CCW outward winding
+      const FACES = [
+        // 0: +Y Top
+        { d: [0, 1, 0], light: 1.0,  v: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]] },
+        // 1: -Y Bottom
+        { d: [0,-1, 0], light: 0.58, v: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+        // 2: +Z Front
+        { d: [0, 0, 1], light: 0.86, v: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+        // 3: -Z Back
+        { d: [0, 0,-1], light: 0.82, v: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]] },
+        // 4: +X Right
+        { d: [1, 0, 0], light: 0.74, v: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]] },
+        // 5: -X Left
+        { d: [-1,0, 0], light: 0.78, v: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]] },
+      ];
+
+      function pushFace(arr, x, y, z, faceIdx, tileIdx, topYOffset = 0) {
+        const f = FACES[faceIdx];
+        const u0 = (tileIdx + 0.01) / TILE_COUNT;
+        const u1 = (tileIdx + 0.99) / TILE_COUNT;
+        const v0 = 0.01;
+        const v1 = 0.99;
+        // UV mapped to corners: bottom-left, bottom-right, top-right, top-left
+        const uvs = [
+          [u0, v1],
+          [u1, v1],
+          [u1, v0],
+          [u0, v0],
+        ];
+        const order = [0, 1, 2, 0, 2, 3];
+        for (const k of order) {
+          const c = f.v[k];
+          const py = y + c[1] + (c[1] === 1 ? topYOffset : 0);
+          arr.push(
+            x + c[0], py, z + c[2],
+            uvs[k][0], uvs[k][1],
+            f.light
+          );
+        }
+      }
+
+      let meshDirty = false;
+
+      function rebuildMesh() {
+        const solidVerts = [];
+        const transVerts = [];
+
+        for (let y = 0; y < WORLD_H; y++) {
+          for (let z = 0; z < WORLD_D; z++) {
+            for (let x = 0; x < WORLD_W; x++) {
+              const b = getBlock(x, y, z);
+              if (b === BLOCK.AIR) continue;
+              const info = BLOCK_INFO[b];
+              const target = info.translucent ? transVerts : solidVerts;
+              const topOffset = (b === BLOCK.WATER && getBlock(x, y + 1, z) !== BLOCK.WATER) ? -0.15 : 0;
+
+              for (let fi = 0; fi < 6; fi++) {
+                const f = FACES[fi];
+                const nx = x + f.d[0];
+                const ny = y + f.d[1];
+                const nz = z + f.d[2];
+                const nb = getBlock(nx, ny, nz);
+
+                if (nb === BLOCK.AIR) {
+                  // Render face against air
+                } else if (info.translucent) {
+                  // Hide internal faces between identical translucent blocks (e.g. water-water)
+                  if (nb === b) continue;
+                  if (!BLOCK_INFO[nb].translucent) continue;
+                } else {
+                  // Solid block: skip face only if neighbor is solid AND opaque
+                  if (!BLOCK_INFO[nb].translucent) continue;
+                }
+
+                const tileIdx = getBlockFaceTile(b, fi);
+                pushFace(target, x, y, z, fi, tileIdx, topOffset);
+              }
+            }
+          }
+        }
+
+        const solidArr = new Float32Array(solidVerts);
+        gl.bindBuffer(gl.ARRAY_BUFFER, solidBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, solidArr, gl.STATIC_DRAW);
+        solidVertCount = solidArr.length / 6;
+
+        const transArr = new Float32Array(transVerts);
+        gl.bindBuffer(gl.ARRAY_BUFFER, transBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, transArr, gl.STATIC_DRAW);
+        transVertCount = transArr.length / 6;
+
+        meshDirty = false;
+      }
+
+      // =========================================================
+      // 8. Cute Friendly Mobs, Clouds & Particles
+      // =========================================================
+      const mobs = [
+        { type: "sheep", x: 9.5, y: 7, z: 13.5, yaw: 0.4, vy: 0, timer: 1.5, color: [0.97, 0.98, 0.99] },
+        { type: "sheep", x: 16.5, y: 7, z: 14.5, yaw: 2.1, vy: 0, timer: 2.2, color: [0.95, 0.92, 0.88] },
+        { type: "chick", x: 12.0, y: 7, z: 11.0, yaw: -1.1, vy: 0, timer: 1.0, color: [1.0, 0.88, 0.25] },
+      ];
+
+      const clouds = Array.from({ length: 7 }, (_, i) => ({
+        x: (i * 5.2) % (WORLD_W + 8) - 4,
+        y: 14.5 + (i % 3) * 0.7,
+        z: 3 + ((i * 7) % (WORLD_D - 4)),
+        w: 2.6 + (i % 3) * 1.0,
+        d: 1.8 + (i % 2) * 0.9,
+        speed: 0.35 + (i % 3) * 0.12,
+      }));
+
+      const particles = [];
+
+      function spawnParticles(bx, by, bz, r, g, b) {
+        for (let i = 0; i < 10; i++) {
+          particles.push({
+            x: bx + 0.5 + (Math.random() - 0.5) * 0.4,
+            y: by + 0.5 + (Math.random() - 0.5) * 0.4,
+            z: bz + 0.5 + (Math.random() - 0.5) * 0.4,
+            vx: (Math.random() - 0.5) * 3.2,
+            vy: 1.8 + Math.random() * 2.5,
+            vz: (Math.random() - 0.5) * 3.2,
+            life: 0.55,
+            color: [r, g, b],
+          });
+        }
+      }
+
+      function updateMobs(dt) {
+        for (const m of mobs) {
+          m.timer -= dt;
+          if (m.timer <= 0) {
+            m.yaw += (Math.random() - 0.5) * 2.4;
+            m.timer = 1.8 + Math.random() * 2.5;
+            if (Math.random() < 0.35 && m.vy === 0) m.vy = 4.2;
+          }
+          const spd = m.type === "chick" ? 1.15 : 0.85;
+          const nx = m.x - Math.sin(m.yaw) * spd * dt;
+          const nz = m.z - Math.cos(m.yaw) * spd * dt;
+
+          if (nx > 1.5 && nx < WORLD_W - 1.5 && nz > 1.5 && nz < WORLD_D - 1.5) {
+            const gx = Math.floor(nx);
+            const gz = Math.floor(nz);
+            const gy = Math.floor(m.y + 0.1);
+            if (!isSolid(gx, gy, gz)) {
+              m.x = nx;
+              m.z = nz;
+            } else if (!isSolid(gx, gy + 1, gz) && m.vy === 0) {
+              m.vy = 4.8; // cute hop onto 1-block ledge
+              m.yaw += 0.3;
+            } else {
+              m.yaw += 1.8;
+            }
+          } else {
+            m.yaw += Math.PI * 0.75;
+          }
+
+          m.vy -= 16 * dt;
+          m.y += m.vy * dt;
+          const ground = getGroundY(m.x, m.z) + 1;
+          if (m.y <= ground) {
+            m.y = ground;
+            m.vy = 0;
+          }
+        }
+      }
+
+      // =========================================================
+      // 9. Game State, Player Physics & Raycasting
+      // =========================================================
+      const state = {
+        mode: "creative", // "creative" | "adventure"
+        biome: "meadow",  // "meadow" | "island" | "snow"
+        tool: "dig",      // "dig" | "place"
+        viewMode: "fp",   // "fp" | "tp"
+        flying: false,
+        isNight: false,
+        selectedSlot: 0,
+        blocksPlaced: 0,
+        blocksDug: 0,
+        placedGlass: false,
+        foundGold: false,
+        inventory: {},
+        started: false,
+        showPad: false,
+      };
+
+      const player = {
+        x: 11.5,
+        y: 8.5,
+        z: 16.5,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        yaw: 0.12,
+        pitch: -0.18,
+        onGround: false,
+        walkBob: 0,
+        armSwing: 0,
+      };
+
+      function resetInventory() {
+        for (const b of HOTBAR_BLOCKS) {
+          state.inventory[b] = state.mode === "creative" ? 99 : 12;
+        }
+      }
+
+      function spawnPlayerSafely() {
+        player.x = 11.5;
+        player.z = 16.5;
+        player.y = getGroundY(player.x, player.z) + 1.1;
+        player.vx = player.vy = player.vz = 0;
+        player.yaw = 0.15;
+        player.pitch = -0.15;
+      }
+
+      // Dynamic colored box builder (for highlight, clouds, mobs, player avatar, particles)
+      function pushColorBox(arr, cx, cy, cz, sx, sy, sz, r, g, b, a = 1) {
+        const x0 = cx - sx / 2, x1 = cx + sx / 2;
+        const y0 = cy,          y1 = cy + sy;
+        const z0 = cz - sz / 2, z1 = cz + sz / 2;
+        const faces = [
+          { l: 1.0,  p: [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]] }, // +Y
+          { l: 0.6,  p: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]] }, // -Y
+          { l: 0.88, p: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]] }, // +Z
+          { l: 0.82, p: [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]] }, // -Z
+          { l: 0.74, p: [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]] }, // +X
+          { l: 0.78, p: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]] }, // -X
+        ];
+        const ord = [0, 1, 2, 0, 2, 3];
+        for (const f of faces) {
+          for (const k of ord) {
+            const v = f.p[k];
+            arr.push(v[0], v[1], v[2], r * f.l, g * f.l, b * f.l, a);
+          }
+        }
+      }
+
+      function pushWireCube(arr, x, y, z, r, g, b) {
+        const e = 0.008;
+        const x0 = x - e, x1 = x + 1 + e;
+        const y0 = y - e, y1 = y + 1 + e;
+        const z0 = z - e, z1 = z + 1 + e;
+        const segs = [
+          [x0,y0,z0, x1,y0,z0], [x1,y0,z0, x1,y0,z1], [x1,y0,z1, x0,y0,z1], [x0,y0,z1, x0,y0,z0],
+          [x0,y1,z0, x1,y1,z0], [x1,y1,z0, x1,y1,z1], [x1,y1,z1, x0,y1,z1], [x0,y1,z1, x0,y1,z0],
+          [x0,y0,z0, x0,y1,z0], [x1,y0,z0, x1,y1,z0], [x1,y0,z1, x1,y1,z1], [x0,y0,z1, x0,y1,z1],
+        ];
+        for (const s of segs) {
+          arr.push(s[0], s[1], s[2], r, g, b, 1);
+          arr.push(s[3], s[4], s[5], r, g, b, 1);
+        }
+      }
+
+      // Compute camera eye & look basis
+      function getCameraBasis() {
+        const cp = Math.cos(player.pitch);
+        const sp = Math.sin(player.pitch);
+        const sy = Math.sin(player.yaw);
+        const cy = Math.cos(player.yaw);
+        const dir = [-sy * cp, sp, -cy * cp];
+
+        const headX = player.x;
+        const headY = player.y + 1.48;
+        const headZ = player.z;
+
+        if (state.viewMode === "fp") {
+          return {
+            eye: [headX, headY, headZ],
+            dir,
+          };
+        }
+        // Third-person camera positioned smoothly behind player
+        const camDist = 3.8;
+        const ex = headX - dir[0] * camDist;
+        const ey = Math.max(1.0, headY - dir[1] * camDist + 0.65);
+        const ez = headZ - dir[2] * camDist;
+        // Re-aim slightly toward player head
+        const tx = headX + dir[0] * 1.5;
+        const ty = headY + dir[1] * 1.5;
+        const tz = headZ + dir[2] * 1.5;
+        const dx = tx - ex, dy = ty - ey, dz = tz - ez;
+        const len = Math.hypot(dx, dy, dz) || 1;
+        return {
+          eye: [ex, ey, ez],
+          dir: [dx / len, dy / len, dz / len],
+        };
+      }
+
+      // Unproject screen pixel (cx, cy) into world ray using current projection/view
+      let mouseClientX = window.innerWidth * 0.5;
+      let mouseClientY = window.innerHeight * 0.5;
+
+      function getAimRay() {
+        const cam = getCameraBasis();
+        if (document.pointerLockElement === canvas) {
+          return { origin: cam.eye, dir: cam.dir };
+        }
+        const rect = canvas.getBoundingClientRect();
+        const ndcX = ((mouseClientX - rect.left) / rect.width) * 2 - 1;
+        const ndcY = 1 - ((mouseClientY - rect.top) / rect.height) * 2;
+        const fov = (60 * Math.PI) / 180;
+        const aspect = rect.width / Math.max(1, rect.height);
+        const tanHalf = Math.tan(fov / 2);
+
+        // Camera forward, right, up
+        const f = cam.dir;
+        const upWorld = [0, 1, 0];
+        let rx = f[1] * upWorld[2] - f[2] * upWorld[1];
+        let ry = f[2] * upWorld[0] - f[0] * upWorld[2];
+        let rz = f[0] * upWorld[1] - f[1] * upWorld[0];
+        const rLen = Math.hypot(rx, ry, rz) || 1;
+        rx /= rLen; ry /= rLen; rz /= rLen;
+
+        const ux = ry * f[2] - rz * f[1];
+        const uy = rz * f[0] - rx * f[2];
+        const uz = rx * f[1] - ry * f[0];
+
+        const sx = ndcX * aspect * tanHalf;
+        const sy = ndcY * tanHalf;
+
+        let dx = f[0] + rx * sx + ux * sy;
+        let dy = f[1] + ry * sx + uy * sy;
+        let dz = f[2] + rz * sx + uz * sy;
+        const dLen = Math.hypot(dx, dy, dz) || 1;
+        return { origin: cam.eye, dir: [dx / dLen, dy / dLen, dz / dLen] };
+      }
+
+      function raycastVoxel(origin, dir, maxDist = 11.0) {
+        let x = Math.floor(origin[0]);
+        let y = Math.floor(origin[1]);
+        let z = Math.floor(origin[2]);
+
+        const stepX = dir[0] >= 0 ? 1 : -1;
+        const stepY = dir[1] >= 0 ? 1 : -1;
+        const stepZ = dir[2] >= 0 ? 1 : -1;
+
+        const tDeltaX = dir[0] !== 0 ? Math.abs(1 / dir[0]) : 1e9;
+        const tDeltaY = dir[1] !== 0 ? Math.abs(1 / dir[1]) : 1e9;
+        const tDeltaZ = dir[2] !== 0 ? Math.abs(1 / dir[2]) : 1e9;
+
+        let tMaxX = dir[0] !== 0 ? ((dir[0] > 0 ? x + 1 - origin[0] : origin[0] - x) * tDeltaX) : 1e9;
+        let tMaxY = dir[1] !== 0 ? ((dir[1] > 0 ? y + 1 - origin[1] : origin[1] - y) * tDeltaY) : 1e9;
+        let tMaxZ = dir[2] !== 0 ? ((dir[2] > 0 ? z + 1 - origin[2] : origin[2] - z) * tDeltaZ) : 1e9;
+
+        let nx = 0, ny = 0, nz = 0;
+        let dist = 0;
+
+        for (let i = 0; i < 64; i++) {
+          if (inBounds(x, y, z)) {
+            const b = getBlock(x, y, z);
+            if (b !== BLOCK.AIR && b !== BLOCK.WATER) {
+              return { x, y, z, nx, ny, nz, block: b };
+            }
+          }
+          if (tMaxX < tMaxY) {
+            if (tMaxX < tMaxZ) {
+              dist = tMaxX; x += stepX; tMaxX += tDeltaX; nx = -stepX; ny = 0; nz = 0;
+            } else {
+              dist = tMaxZ; z += stepZ; tMaxZ += tDeltaZ; nx = 0; ny = 0; nz = -stepZ;
+            }
+          } else {
+            if (tMaxY < tMaxZ) {
+              dist = tMaxY; y += stepY; tMaxY += tDeltaY; nx = 0; ny = -stepY; nz = 0;
+            } else {
+              dist = tMaxZ; z += stepZ; tMaxZ += tDeltaZ; nx = 0; ny = 0; nz = -stepZ;
+            }
+          }
+          if (dist > maxDist) break;
+        }
+        return null;
+      }
+
+      // Player Collision
+      function collidesAt(px, py, pz) {
+        const r = 0.27;
+        const h = 1.62;
+        const minX = Math.floor(px - r), maxX = Math.floor(px + r);
+        const minY = Math.floor(py),     maxY = Math.floor(py + h);
+        const minZ = Math.floor(pz - r), maxZ = Math.floor(pz + r);
+        for (let y = minY; y <= maxY; y++) {
+          for (let z = minZ; z <= maxZ; z++) {
+            for (let x = minX; x <= maxX; x++) {
+              if (isSolid(x, y, z)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      // =========================================================
+      // 10. Input Handling (Keyboard, Mouse Drag, Touch, Pad)
+      // =========================================================
+      const keys = new Set();
+      const padState = { forward: false, backward: false, left: false, right: false, turnLeft: false, turnRight: false, jump: false, down: false };
+
+      window.addEventListener("keydown", (e) => {
+        if (!state.started) return;
+        keys.add(e.code);
+
+        if (e.code === "KeyF" && state.mode === "creative") {
+          toggleFly();
+        }
+        if (e.code === "KeyV") {
+          toggleViewMode();
+        }
+        if (e.code >= "Digit1" && e.code <= "Digit9") {
+          selectSlot(parseInt(e.code.replace("Digit", ""), 10) - 1);
+        } else if (e.code === "Digit0") {
+          selectSlot(9);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys.delete(e.code);
+      });
+
+      let isDragging = false;
+      let dragMoved = 0;
+      let lastDragX = 0;
+      let lastDragY = 0;
+      let currentTarget = null;
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!state.started) return;
+        mouseClientX = e.clientX;
+        mouseClientY = e.clientY;
+        if (e.button === 0) {
+          isDragging = true;
+          dragMoved = 0;
+          lastDragX = e.clientX;
+          lastDragY = e.clientY;
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        mouseClientX = e.clientX;
+        mouseClientY = e.clientY;
+        if (!state.started) return;
+        if (document.pointerLockElement === canvas) {
+          player.yaw -= e.movementX * 0.0026;
+          player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * 0.0024));
+        } else if (isDragging) {
+          const dx = e.clientX - lastDragX;
+          const dy = e.clientY - lastDragY;
+          dragMoved += Math.hypot(dx, dy);
+          player.yaw -= dx * 0.0052;
+          player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0046));
+          lastDragX = e.clientX;
+          lastDragY = e.clientY;
+        }
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!state.started) {
+          isDragging = false;
+          return;
+        }
+        if (e.button === 0 && isDragging) {
+          isDragging = false;
+          if (dragMoved < 7) {
+            handleWorldClick(state.tool);
+          }
+        }
+      });
+
+      canvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (state.started) {
+          mouseClientX = e.clientX;
+          mouseClientY = e.clientY;
+          handleWorldClick("place");
+        }
+      });
+
+      canvas.addEventListener("wheel", (e) => {
+        if (!state.started) return;
+        const dir = e.deltaY > 0 ? 1 : -1;
+        selectSlot((state.selectedSlot + dir + HOTBAR_BLOCKS.length) % HOTBAR_BLOCKS.length);
+      }, { passive: true });
+
+      function handleWorldClick(action) {
+        player.armSwing = 1.0;
+        const ray = getAimRay();
+        const hit = raycastVoxel(ray.origin, ray.dir);
+        if (!hit) {
+          // Friendly mob pet check!
+          SFX.baa();
+          return;
+        }
+
+        if (action === "dig") {
+          if (hit.y === 0) {
+            showToast("已經是最底層基石囉！");
+            return;
+          }
+          const old = hit.block;
+          setBlock(hit.x, hit.y, hit.z, BLOCK.AIR);
+          meshDirty = true;
+          SFX.dig();
+
+          if (old === BLOCK.GOLD) {
+            spawnParticles(hit.x, hit.y, hit.z, 1.0, 0.85, 0.15);
+            if (!state.foundGold) {
+              state.foundGold = true;
+              SFX.chime();
+              showToast("✨ 太厲害了！找到閃亮金塊！");
+            }
+          } else {
+            spawnParticles(hit.x, hit.y, hit.z, 0.55, 0.75, 0.45);
+          }
+
+          if (state.mode === "adventure" && state.inventory[old] !== undefined) {
+            state.inventory[old] += 1;
+          }
+          state.blocksDug += 1;
+          updateQuestsAndStats();
+          renderHotbarCounts();
+        } else {
+          // Place block
+          const bx = hit.x + hit.nx;
+          const by = hit.y + hit.ny;
+          const bz = hit.z + hit.nz;
+          if (!inBounds(bx, by, bz)) return;
+
+          // Prevent placing block directly inside player's body
+          const px0 = player.x - 0.25, px1 = player.x + 0.25;
+          const py0 = player.y,        py1 = player.y + 1.6;
+          const pz0 = player.z - 0.25, pz1 = player.z + 0.25;
+          if (bx + 1 > px0 && bx < px1 && by + 1 > py0 && by < py1 && bz + 1 > pz0 && bz < pz1) {
+            showToast("方塊離身體太近囉，往後退一點點！");
+            return;
+          }
+
+          const blockId = HOTBAR_BLOCKS[state.selectedSlot];
+          if (state.mode === "adventure") {
+            if ((state.inventory[blockId] || 0) <= 0) {
+              showToast(`背包裡的「${BLOCK_INFO[blockId].name}」用完囉，先去挖一些吧！`);
+              return;
+            }
+            state.inventory[blockId] -= 1;
+          }
+
+          setBlock(bx, by, bz, blockId);
+          meshDirty = true;
+          SFX.place();
+          state.blocksPlaced += 1;
+          if (blockId === BLOCK.GLASS) state.placedGlass = true;
+          if (blockId === BLOCK.GOLD && !state.foundGold) state.foundGold = true;
+          updateQuestsAndStats();
+          renderHotbarCounts();
+        }
+      }
+
+      // =========================================================
+      // 11. UI Controls, Hotbar Icons, Quests & Save/Load
+      // =========================================================
+      const hotbarEl = document.getElementById("hotbar");
+      const selectedLabelEl = document.getElementById("selectedBlockLabel");
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      function createSlotIconCanvas(blockId) {
+        const c = document.createElement("canvas");
+        c.width = 16;
+        c.height = 16;
+        const cx = c.getContext("2d");
+        const sideTile = getBlockFaceTile(blockId, 2);
+        const topTile = getBlockFaceTile(blockId, 0);
+        // Draw side texture plus small top highlight strip
+        cx.drawImage(atlasCanvas, sideTile * 16, 0, 16, 16, 0, 0, 16, 16);
+        if (sideTile !== topTile) {
+          cx.drawImage(atlasCanvas, topTile * 16, 0, 16, 4, 0, 0, 16, 4);
+        }
+        return c;
+      }
+
+      function buildHotbar() {
+        hotbarEl.innerHTML = "";
+        HOTBAR_BLOCKS.forEach((blockId, i) => {
+          const btn = document.createElement("button");
+          btn.className = "slot" + (i === state.selectedSlot ? " selected" : "");
+          btn.title = BLOCK_INFO[blockId].name;
+          btn.dataset.slot = String(i);
+
+          const num = document.createElement("span");
+          num.className = "slot-num";
+          num.textContent = i === 9 ? "0" : String(i + 1);
+
+          const icon = createSlotIconCanvas(blockId);
+
+          const cnt = document.createElement("span");
+          cnt.className = "slot-count";
+          cnt.id = `slot-count-${i}`;
+
+          btn.appendChild(num);
+          btn.appendChild(icon);
+          btn.appendChild(cnt);
+          btn.addEventListener("click", () => selectSlot(i));
+          hotbarEl.appendChild(btn);
+        });
+        renderHotbarCounts();
+        updateSelectedLabel();
+      }
+
+      function renderHotbarCounts() {
+        HOTBAR_BLOCKS.forEach((b, i) => {
+          const el = document.getElementById(`slot-count-${i}`);
+          if (!el) return;
+          el.textContent = state.mode === "creative" ? "∞" : String(state.inventory[b] || 0);
+        });
+      }
+
+      function selectSlot(i) {
+        state.selectedSlot = Math.max(0, Math.min(HOTBAR_BLOCKS.length - 1, i));
+        [...hotbarEl.children].forEach((el, idxSlot) => {
+          el.classList.toggle("selected", idxSlot === state.selectedSlot);
+        });
+        updateSelectedLabel();
+      }
+
+      function updateSelectedLabel() {
+        const b = HOTBAR_BLOCKS[state.selectedSlot];
+        const info = BLOCK_INFO[b];
+        const toolHint = state.tool === "dig" ? "目前：⛏️ 挖方塊模式（右鍵可放方塊）" : "目前：🧱 放方塊模式（點畫面蓋方塊）";
+        selectedLabelEl.textContent = `${info.name} · ${toolHint}`;
+      }
+
+      function setTool(tool) {
+        state.tool = tool;
+        document.getElementById("btnToolDig").classList.toggle("active-dig", tool === "dig");
+        document.getElementById("btnToolPlace").classList.toggle("active-place", tool === "place");
+        updateSelectedLabel();
+      }
+
+      function toggleViewMode() {
+        state.viewMode = state.viewMode === "fp" ? "tp" : "fp";
+        document.getElementById("btnView").textContent = state.viewMode === "fp" ? "👁️ 第一人稱" : "🧸 小主角視角";
+        showToast(state.viewMode === "fp" ? "切換為第一人稱視角" : "切換為可愛小主角視角！");
+      }
+
+      function toggleFly() {
+        if (state.mode !== "creative") {
+          showToast("只有「創意建造模式」可以飛翔喔！");
+          return;
+        }
+        state.flying = !state.flying;
+        player.vy = 0;
+        const btn = document.getElementById("btnFly");
+        btn.textContent = state.flying ? "🕊️ 飛行: 開" : "🕊️ 飛行: 關";
+        btn.classList.toggle("active-blue", state.flying);
+        showToast(state.flying ? "飛行開啟！按空白鍵飛高高！" : "降落回地面囉！");
+      }
+
+      const QUESTS = [
+        { id: "dig",   text: "挖開 3 個方塊", check: () => state.blocksDug >= 3 },
+        { id: "place", text: "蓋上 5 個方塊", check: () => state.blocksPlaced >= 5 },
+        { id: "glass", text: "放一塊透明玻璃", check: () => state.placedGlass },
+        { id: "gold",  text: "找到或放上閃亮金塊", check: () => state.foundGold },
+      ];
+      let lastQuestDoneCount = 0;
+
+      function updateQuestsAndStats() {
+        document.getElementById("blocksPlacedText").textContent = `已蓋 ${state.blocksPlaced} 塊`;
+        const listEl = document.getElementById("questList");
+        listEl.innerHTML = "";
+        let doneCount = 0;
+        for (const q of QUESTS) {
+          const done = q.check();
+          if (done) doneCount++;
+          const li = document.createElement("li");
+          li.className = "quest-item" + (done ? " done" : "");
+          li.innerHTML = `<span>${q.text}</span><span>${done ? "✅" : "⬜"}</span>`;
+          listEl.appendChild(li);
+        }
+        document.getElementById("questProgress").textContent = `${doneCount}/${QUESTS.length}`;
+        if (doneCount > lastQuestDoneCount && state.started) {
+          SFX.chime();
+          if (doneCount === QUESTS.length) {
+            showToast("🎉 恭喜完成全部小小任務！你是方塊大師！");
+          }
+        }
+        lastQuestDoneCount = doneCount;
+      }
+
+      // Wire HUD buttons
+      document.getElementById("btnToolDig").addEventListener("click", () => setTool("dig"));
+      document.getElementById("btnToolPlace").addEventListener("click", () => setTool("place"));
+      document.getElementById("btnView").addEventListener("click", toggleViewMode);
+      document.getElementById("btnFly").addEventListener("click", toggleFly);
+
+      document.getElementById("btnDayNight").addEventListener("click", () => {
+        state.isNight = !state.isNight;
+        document.getElementById("btnDayNight").textContent = state.isNight ? "🌙 星星夜" : "☀️ 白天";
+      });
+
+      document.getElementById("btnSound").addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById("btnSound").textContent = soundEnabled ? "🔊 音效" : "🔇 靜音";
+      });
+
+      const questPanel = document.getElementById("questPanel");
+      document.getElementById("btnQuests").addEventListener("click", () => {
+        questPanel.classList.toggle("hidden");
+      });
+      document.getElementById("btnCloseQuests").addEventListener("click", () => {
+        questPanel.classList.add("hidden");
+      });
+
+      const virtualPad = document.getElementById("virtualPad");
+      document.getElementById("btnPad").addEventListener("click", () => {
+        state.showPad = !state.showPad;
+        virtualPad.classList.toggle("hidden", !state.showPad);
+        document.getElementById("btnPad").classList.toggle("active-blue", state.showPad);
+      });
+
+      document.querySelectorAll(".pad-btn").forEach((btn) => {
+        const act = btn.dataset.act;
+        const setAct = (val) => { padState[act] = val; };
+        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); setAct(true); });
+        btn.addEventListener("pointerup", () => setAct(false));
+        btn.addEventListener("pointerleave", () => setAct(false));
+        btn.addEventListener("pointercancel", () => setAct(false));
+      });
+
+      // Modals
+      const startModal = document.getElementById("startModal");
+      const helpModal = document.getElementById("helpModal");
+
+      document.querySelectorAll("[data-mode]").forEach((card) => {
+        card.addEventListener("click", () => {
+          document.querySelectorAll("[data-mode]").forEach((c) => c.classList.remove("selected"));
+          card.classList.add("selected");
+          state.mode = card.dataset.mode;
+        });
+      });
+
+      document.querySelectorAll("[data-biome]").forEach((card) => {
+        card.addEventListener("click", () => {
+          document.querySelectorAll("[data-biome]").forEach((c) => c.classList.remove("selected"));
+          card.classList.add("selected");
+          state.biome = card.dataset.biome;
+        });
+      });
+
+      function applyModeUI() {
+        document.getElementById("modeBadge").textContent = state.mode === "creative" ? "🌿 創意建造" : "🍎 快樂探險";
+        const btnFly = document.getElementById("btnFly");
+        if (state.mode !== "creative") {
+          state.flying = false;
+          btnFly.textContent = "🕊️ 探險中";
+          btnFly.classList.remove("active-blue");
+          btnFly.disabled = true;
+          btnFly.style.opacity = "0.6";
+        } else {
+          btnFly.disabled = false;
+          btnFly.style.opacity = "1";
+          btnFly.textContent = state.flying ? "🕊️ 飛行: 開" : "🕊️ 飛行: 關";
+        }
+      }
+
+      document.getElementById("btnStartGame").addEventListener("click", () => {
+        generateWorld(state.biome);
+        spawnPlayerSafely();
+        resetInventory();
+        state.blocksPlaced = 0;
+        state.blocksDug = 0;
+        state.placedGlass = false;
+        state.foundGold = false;
+        lastQuestDoneCount = 0;
+        state.started = true;
+        applyModeUI();
+        buildHotbar();
+        updateQuestsAndStats();
+        startModal.classList.add("hidden");
+        SFX.chime();
+        showToast("歡迎來到子銘的小小方塊世界！開始探險吧！");
+      });
+
+      // Check existing save
+      const btnLoadSaved = document.getElementById("btnLoadSaved");
+      if (localStorage.getItem(STORAGE_KEY)) {
+        btnLoadSaved.style.display = "inline-block";
+      }
+
+      btnLoadSaved.addEventListener("click", () => {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (!raw || !Array.isArray(raw.world) || raw.world.length !== world.length) return;
+          world.set(raw.world);
+          state.mode = raw.mode || "creative";
+          state.biome = raw.biome || "meadow";
+          state.blocksPlaced = raw.blocksPlaced || 0;
+          state.blocksDug = raw.blocksDug || 0;
+          state.placedGlass = Boolean(raw.placedGlass);
+          state.foundGold = Boolean(raw.foundGold);
+          state.inventory = raw.inventory || {};
+          if (raw.player) Object.assign(player, raw.player);
+          rebuildMesh();
+          state.started = true;
+          applyModeUI();
+          buildHotbar();
+          updateQuestsAndStats();
+          startModal.classList.add("hidden");
+          showToast("💾 已讀取上次儲存的小世界！");
+        } catch {
+          showToast("讀取存檔失敗，請建立新世界！");
+        }
+      });
+
+      document.getElementById("btnMenu").addEventListener("click", () => {
+        startModal.classList.remove("hidden");
+      });
+
+      document.getElementById("btnHelp").addEventListener("click", () => {
+        helpModal.classList.remove("hidden");
+      });
+      document.getElementById("btnCloseHelp").addEventListener("click", () => {
+        helpModal.classList.add("hidden");
+      });
+      document.getElementById("btnResumeFromHelp").addEventListener("click", () => {
+        helpModal.classList.add("hidden");
+      });
+
+      document.getElementById("btnSaveWorld").addEventListener("click", () => {
+        try {
+          const payload = {
+            mode: state.mode,
+            biome: state.biome,
+            blocksPlaced: state.blocksPlaced,
+            blocksDug: state.blocksDug,
+            placedGlass: state.placedGlass,
+            foundGold: state.foundGold,
+            inventory: state.inventory,
+            player: { x: player.x, y: player.y, z: player.z, yaw: player.yaw, pitch: player.pitch },
+            world: Array.from(world),
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          btnLoadSaved.style.display = "inline-block";
+          SFX.chime();
+          showToast("💾 已經幫你存好世界進度囉！");
+          helpModal.classList.add("hidden");
+        } catch {
+          showToast("儲存失敗（瀏覽器空間不足）");
+        }
+      });
+
+      document.getElementById("btnBuildHouse").addEventListener("click", () => {
+        const fx = Math.round(player.x - Math.sin(player.yaw) * 5) - 2;
+        const fz = Math.round(player.z - Math.cos(player.yaw) * 5) - 2;
+        const bx = Math.max(1, Math.min(WORLD_W - 6, fx));
+        const bz = Math.max(1, Math.min(WORLD_D - 6, fz));
+        const by = Math.min(WORLD_H - 5, getGroundY(bx + 2, bz + 2) + 1);
+        placeStarterCabin(bx, by, bz);
+        meshDirty = true;
+        SFX.chime();
+        helpModal.classList.add("hidden");
+        showToast("🏠 咻！幫你蓋好一座溫馨小木屋了！");
+      });
+
+      // =========================================================
+      // 12. Main Game Loop (Update Physics + Render WebGL)
+      // =========================================================
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.floor(window.innerWidth * dpr);
+        const h = Math.floor(window.innerHeight * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+        }
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // Generate initial preview world right away so background looks alive behind welcome card
+      generateWorld("meadow");
+      spawnPlayerSafely();
+      resetInventory();
+      buildHotbar();
+      updateQuestsAndStats();
+      resizeCanvas();
+
+      let lastTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        resizeCanvas();
+
+        if (state.started) {
+          // Turn via Q/E or Virtual Pad
+          const turnSpeed = 2.1;
+          if (keys.has("KeyQ") || padState.turnLeft) player.yaw += turnSpeed * dt;
+          if (keys.has("KeyE") || padState.turnRight) player.yaw -= turnSpeed * dt;
+
+          // Walk direction
+          const forwardX = -Math.sin(player.yaw);
+          const forwardZ = -Math.cos(player.yaw);
+          const rightX = Math.cos(player.yaw);
+          const rightZ = -Math.sin(player.yaw);
+
+          let moveX = 0, moveZ = 0;
+          if (keys.has("KeyW") || keys.has("ArrowUp") || padState.forward) {
+            moveX += forwardX; moveZ += forwardZ;
+          }
+          if (keys.has("KeyS") || keys.has("ArrowDown") || padState.backward) {
+            moveX -= forwardX; moveZ -= forwardZ;
+          }
+          if (keys.has("KeyD") || keys.has("ArrowRight") || padState.right) {
+            moveX += rightX; moveZ += rightZ;
+          }
+          if (keys.has("KeyA") || keys.has("ArrowLeft") || padState.left) {
+            moveX -= rightX; moveZ -= rightZ;
+          }
+
+          const mLen = Math.hypot(moveX, moveZ);
+          if (mLen > 0) {
+            moveX /= mLen; moveZ /= mLen;
+            player.walkBob += dt * 10;
+          }
+
+          const speed = state.flying ? 7.2 : 4.8;
+          const nextX = Math.max(0.5, Math.min(WORLD_W - 0.5, player.x + moveX * speed * dt));
+          if (!collidesAt(nextX, player.y, player.z)) {
+            player.x = nextX;
+          } else if (player.onGround && !collidesAt(nextX, player.y + 1.05, player.z)) {
+            // Kid-friendly gentle auto-step over 1-block edges!
+            player.x = nextX;
+            player.y += 1.02;
+          }
+
+          const nextZ = Math.max(0.5, Math.min(WORLD_D - 0.5, player.z + moveZ * speed * dt));
+          if (!collidesAt(player.x, player.y, nextZ)) {
+            player.z = nextZ;
+          } else if (player.onGround && !collidesAt(player.x, player.y + 1.05, nextZ)) {
+            player.z = nextZ;
+            player.y += 1.02;
+          }
+
+          const inWater = getBlock(Math.floor(player.x), Math.floor(player.y + 0.3), Math.floor(player.z)) === BLOCK.WATER;
+          const wantJump = keys.has("Space") || padState.jump;
+          const wantDown = keys.has("ShiftLeft") || keys.has("ShiftRight") || padState.down;
+
+          if (state.flying) {
+            player.vy = wantJump ? 5.8 : wantDown ? -5.8 : 0;
+          } else if (inWater) {
+            player.vy = wantJump ? 3.5 : -1.5;
+          } else {
+            if (wantJump && player.onGround) {
+              player.vy = 6.9;
+              player.onGround = false;
+              SFX.jump();
+            }
+            player.vy -= 18.5 * dt;
+          }
+
+          const nextY = Math.max(1, Math.min(WORLD_H + 3, player.y + player.vy * dt));
+          if (!collidesAt(player.x, nextY, player.z)) {
+            player.y = nextY;
+            player.onGround = false;
+          } else {
+            if (player.vy < 0) player.onGround = true;
+            player.vy = 0;
+          }
+        } else {
+          // Gentle turntable orbit on start screen
+          player.yaw += dt * 0.14;
+        }
+
+        // Update clouds, mobs & particles
+        for (const c of clouds) {
+          c.x += c.speed * dt;
+          if (c.x > WORLD_W + 6) c.x = -6;
+        }
+        updateMobs(dt);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+          } else {
+            p.vy -= 12 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.z += p.vz * dt;
+          }
+        }
+
+        if (meshDirty) rebuildMesh();
+
+        // Decay first-person arm swing
+        if (player.armSwing > 0) {
+          player.armSwing = Math.max(0, player.armSwing - dt * 4.5);
+        }
+
+        // Update corner paperdoll character
+        drawPaperdoll(now);
+
+        // Update crosshair visibility
+        document.getElementById("crosshair").classList.toggle("visible", document.pointerLockElement === canvas);
+
+        // Render scene
+        const sky = state.isNight ? [0.09, 0.14, 0.28] : [0.54, 0.81, 0.96];
+        const ambient = state.isNight ? 0.56 : 1.02;
+        gl.clearColor(sky[0], sky[1], sky[2], 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+
+        const aspect = canvas.width / Math.max(1, canvas.height);
+        const proj = mat4Perspective((60 * Math.PI) / 180, aspect, 0.1, 100);
+        const cam = getCameraBasis();
+        const view = mat4LookAt(
+          cam.eye,
+          [cam.eye[0] + cam.dir[0], cam.eye[1] + cam.dir[1], cam.eye[2] + cam.dir[2]],
+          [0, 1, 0]
+        );
+
+        // Raycast current block target
+        if (state.started) {
+          const ray = getAimRay();
+          currentTarget = raycastVoxel(ray.origin, ray.dir);
+        } else {
+          currentTarget = null;
+        }
+
+        // 1. Opaque World Pass
+        gl.useProgram(progWorld);
+        gl.uniformMatrix4fv(locW.uProj, false, proj);
+        gl.uniformMatrix4fv(locW.uView, false, view);
+        gl.uniform3fv(locW.uFogColor, sky);
+        gl.uniform1f(locW.uAmbient, ambient);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+        gl.uniform1i(locW.uTex, 0);
+
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+        bindWorldAttrs(solidBuf);
+        gl.drawArrays(gl.TRIANGLES, 0, solidVertCount);
+
+        // 2. Dynamic Colored Objects (Clouds, Mobs, Player in TP, Particles)
+        const dynTris = [];
+        const cloudShade = state.isNight ? 0.45 : 0.98;
+        for (const c of clouds) {
+          pushColorBox(dynTris, c.x, c.y, c.z, c.w, 0.65, c.d, cloudShade, cloudShade, state.isNight ? 0.55 : 1.0);
+        }
+
+        for (const m of mobs) {
+          const s = m.type === "chick" ? 0.42 : 0.72;
+          pushColorBox(dynTris, m.x, m.y + 0.18, m.z, s, s * 0.78, s * 1.15, m.color[0], m.color[1], m.color[2]);
+          const hx = m.x - Math.sin(m.yaw) * (s * 0.55);
+          const hz = m.z - Math.cos(m.yaw) * (s * 0.55);
+          pushColorBox(dynTris, hx, m.y + 0.25 + s * 0.35, hz, s * 0.62, s * 0.55, s * 0.55, 0.98, 0.85, 0.75);
+        }
+
+        if (state.viewMode === "tp") {
+          // Cute blocky player avatar with hair, eyes, arms & legs
+          const bob = Math.sin(player.walkBob) * 0.035;
+          const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+          const rx = cy, rz = -sy;
+          const fx = -sy, fz = -cy;
+          pushColorBox(dynTris, player.x - rx * 0.11, player.y, player.z - rz * 0.11, 0.2, 0.66, 0.22, 0.22, 0.45, 0.85); // left leg
+          pushColorBox(dynTris, player.x + rx * 0.11, player.y, player.z + rz * 0.11, 0.2, 0.66, 0.22, 0.20, 0.42, 0.80); // right leg
+          pushColorBox(dynTris, player.x, player.y + 0.66, player.z, 0.48, 0.62, 0.28, 0.16, 0.74, 0.72); // shirt
+          pushColorBox(dynTris, player.x - rx * 0.34, player.y + 0.68, player.z - rz * 0.34, 0.18, 0.58, 0.2, 0.96, 0.78, 0.64); // left arm
+          pushColorBox(dynTris, player.x + rx * 0.34, player.y + 0.68 + player.armSwing * 0.15, player.z + rz * 0.34, 0.18, 0.58, 0.2, 0.96, 0.78, 0.64); // right arm
+          pushColorBox(dynTris, player.x, player.y + 1.28 + bob, player.z, 0.46, 0.46, 0.46, 0.96, 0.78, 0.64); // head
+          pushColorBox(dynTris, player.x, player.y + 1.66 + bob, player.z, 0.48, 0.12, 0.48, 0.36, 0.22, 0.14); // hair
+          // Cute eyes facing forward
+          pushColorBox(dynTris, player.x + fx * 0.23 - rx * 0.1, player.y + 1.46 + bob, player.z + fz * 0.23 - rz * 0.1, 0.08, 0.08, 0.08, 0.12, 0.18, 0.28);
+          pushColorBox(dynTris, player.x + fx * 0.23 + rx * 0.1, player.y + 1.46 + bob, player.z + fz * 0.23 + rz * 0.1, 0.08, 0.08, 0.08, 0.12, 0.18, 0.28);
+        } else {
+          // In First-Person, render character's feet/legs slightly below-back so looking down shows your legs!
+          const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+          const rx = cy, rz = -sy;
+          const bx = player.x + sy * 0.08, bz = player.z + cy * 0.08;
+          const stride = Math.sin(player.walkBob) * 0.12;
+          pushColorBox(dynTris, bx - rx * 0.12 - sy * stride, player.y, bz - rz * 0.12 - cy * stride, 0.18, 0.65, 0.2, 0.22, 0.46, 0.85);
+          pushColorBox(dynTris, bx + rx * 0.12 + sy * stride, player.y, bz + rz * 0.12 + cy * stride, 0.18, 0.65, 0.2, 0.20, 0.42, 0.80);
+        }
+
+        for (const p of particles) {
+          pushColorBox(dynTris, p.x, p.y, p.z, 0.14, 0.14, 0.14, p.color[0], p.color[1], p.color[2]);
+        }
+
+        if (dynTris.length > 0) {
+          gl.useProgram(progColor);
+          gl.uniformMatrix4fv(locC.uProj, false, proj);
+          gl.uniformMatrix4fv(locC.uView, false, view);
+          gl.bindBuffer(gl.ARRAY_BUFFER, dynColorBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dynTris), gl.DYNAMIC_DRAW);
+          gl.enableVertexAttribArray(locC.aPos);
+          gl.vertexAttribPointer(locC.aPos, 3, gl.FLOAT, false, 28, 0);
+          gl.enableVertexAttribArray(locC.aCol);
+          gl.vertexAttribPointer(locC.aCol, 4, gl.FLOAT, false, 28, 12);
+          gl.drawArrays(gl.TRIANGLES, 0, dynTris.length / 7);
+        }
+
+        // 3. Translucent World Pass (Water & Glass)
+        if (transVertCount > 0) {
+          gl.useProgram(progWorld);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          bindWorldAttrs(transBuf);
+          gl.drawArrays(gl.TRIANGLES, 0, transVertCount);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        }
+
+        // 4. Highlight Box on Aimed Block
+        if (currentTarget) {
+          const lines = [];
+          const col = state.tool === "dig" ? [1.0, 0.52, 0.15] : [0.15, 0.92, 0.55];
+          pushWireCube(lines, currentTarget.x, currentTarget.y, currentTarget.z, col[0], col[1], col[2]);
+          gl.useProgram(progColor);
+          gl.uniformMatrix4fv(locC.uProj, false, proj);
+          gl.uniformMatrix4fv(locC.uView, false, view);
+          gl.bindBuffer(gl.ARRAY_BUFFER, dynColorBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lines), gl.DYNAMIC_DRAW);
+          gl.enableVertexAttribArray(locC.aPos);
+          gl.vertexAttribPointer(locC.aPos, 3, gl.FLOAT, false, 28, 0);
+          gl.enableVertexAttribArray(locC.aCol);
+          gl.vertexAttribPointer(locC.aCol, 4, gl.FLOAT, false, 28, 12);
+          gl.drawArrays(gl.LINES, 0, lines.length / 7);
+        }
+
+        // 5. First-Person Character Hand + Tool / Held Block Overlay
+        if (state.viewMode === "fp") {
+          renderFirstPersonHand(aspect, ambient);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      const viewIdentity = mat4LookAt([0, 0, 0], [0, 0, -1], [0, 1, 0]);
+      const handTexBuf = gl.createBuffer();
+
+      function pushRotatedBox(arr, pivot, offset, size, rotX, rotY, r, g, b) {
+        const hx = size[0] / 2, hy = size[1] / 2, hz = size[2] / 2;
+        const cx = offset[0], cy = offset[1], cz = offset[2];
+        const corners = [
+          [cx - hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz - hz],
+          [cx + hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz - hz],
+          [cx - hx, cy - hy, cz + hz], [cx + hx, cy - hy, cz + hz],
+          [cx + hx, cy + hy, cz + hz], [cx - hx, cy + hy, cz + hz],
+        ];
+        const cX = Math.cos(rotX), sX = Math.sin(rotX);
+        const cY = Math.cos(rotY), sY = Math.sin(rotY);
+        const xf = corners.map(([x, y, z]) => {
+          const y1 = y * cX - z * sX;
+          const z1 = y * sX + z * cX;
+          const x2 = x * cY + z1 * sY;
+          const z2 = -x * sY + z1 * cY;
+          return [pivot[0] + x2, pivot[1] + y1, pivot[2] + z2];
+        });
+        const faces = [
+          { l: 1.0,  i: [7, 6, 2, 3] }, // +Y
+          { l: 0.62, i: [0, 1, 5, 4] }, // -Y
+          { l: 0.90, i: [4, 5, 6, 7] }, // +Z
+          { l: 0.80, i: [1, 0, 3, 2] }, // -Z
+          { l: 0.76, i: [5, 1, 2, 6] }, // +X
+          { l: 0.84, i: [0, 4, 7, 3] }, // -X
+        ];
+        const ord = [0, 1, 2, 0, 2, 3];
+        for (const f of faces) {
+          for (const k of ord) {
+            const p = xf[f.i[k]];
+            arr.push(p[0], p[1], p[2], r * f.l, g * f.l, b * f.l, 1);
+          }
+        }
+      }
+
+      function renderFirstPersonHand(aspect, ambient) {
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        const vmProj = mat4Perspective((56 * Math.PI) / 180, aspect, 0.05, 10);
+        const swing = Math.sin(player.armSwing * Math.PI);
+        const bobX = Math.sin(player.walkBob * 0.5) * 0.018;
+        const bobY = Math.abs(Math.cos(player.walkBob * 0.5)) * 0.02;
+
+        const pivot = [0.44 + bobX - swing * 0.14, -0.34 - bobY + swing * 0.09, -0.68 - swing * 0.12];
+        const rotX = -0.35 - swing * 0.85;
+        const rotY = -0.38 + swing * 0.25;
+
+        const handTris = [];
+        // Teal shirt sleeve + peach forearm/hand
+        pushRotatedBox(handTris, pivot, [0.0, -0.14, 0.16], [0.16, 0.16, 0.28], rotX, rotY, 0.16, 0.74, 0.72);
+        pushRotatedBox(handTris, pivot, [0.0, -0.05, -0.02], [0.14, 0.14, 0.24], rotX, rotY, 0.96, 0.78, 0.64);
+
+        if (state.tool === "dig") {
+          // Cute 3D sky-blue pickaxe in hand
+          pushRotatedBox(handTris, pivot, [-0.04, 0.07, -0.12], [0.04, 0.26, 0.04], rotX - 0.35, rotY, 0.56, 0.36, 0.18); // handle
+          pushRotatedBox(handTris, pivot, [-0.04, 0.20, -0.16], [0.045, 0.05, 0.24], rotX - 0.35, rotY, 0.22, 0.82, 0.96); // pick head
+          pushRotatedBox(handTris, pivot, [-0.04, 0.17, -0.27], [0.04, 0.05, 0.05], rotX - 0.35, rotY, 0.14, 0.70, 0.90);
+          pushRotatedBox(handTris, pivot, [-0.04, 0.17, -0.05], [0.04, 0.05, 0.05], rotX - 0.35, rotY, 0.14, 0.70, 0.90);
+        }
+
+        gl.useProgram(progColor);
+        gl.uniformMatrix4fv(locC.uProj, false, vmProj);
+        gl.uniformMatrix4fv(locC.uView, false, viewIdentity);
+        gl.bindBuffer(gl.ARRAY_BUFFER, dynColorBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(handTris), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(locC.aPos);
+        gl.vertexAttribPointer(locC.aPos, 3, gl.FLOAT, false, 28, 0);
+        gl.enableVertexAttribArray(locC.aCol);
+        gl.vertexAttribPointer(locC.aCol, 4, gl.FLOAT, false, 28, 12);
+        gl.drawArrays(gl.TRIANGLES, 0, handTris.length / 7);
+
+        if (state.tool === "place") {
+          // Miniature 3D textured cube of currently selected block!
+          const blockId = HOTBAR_BLOCKS[state.selectedSlot];
+          const bSize = 0.22;
+          const h = bSize / 2;
+          const cx = -0.05, cy = 0.08, cz = -0.13;
+          const corners = [
+            [cx - h, cy - h, cz - h], [cx + h, cy - h, cz - h],
+            [cx + h, cy + h, cz - h], [cx - h, cy + h, cz - h],
+            [cx - h, cy - h, cz + h], [cx + h, cy - h, cz + h],
+            [cx + h, cy + h, cz + h], [cx - h, cy + h, cz + h],
+          ];
+          const cX = Math.cos(rotX + 0.2), sX = Math.sin(rotX + 0.2);
+          const cY = Math.cos(rotY - 0.45), sY = Math.sin(rotY - 0.45);
+          const xf = corners.map(([x, y, z]) => {
+            const y1 = y * cX - z * sX;
+            const z1 = y * sX + z * cX;
+            const x2 = x * cY + z1 * sY;
+            const z2 = -x * sY + z1 * cY;
+            return [pivot[0] + x2, pivot[1] + y1, pivot[2] + z2];
+          });
+          const faceDefs = [
+            { fi: 0, l: 1.0,  i: [7, 6, 2, 3] }, // +Y
+            { fi: 1, l: 0.62, i: [0, 1, 5, 4] }, // -Y
+            { fi: 2, l: 0.90, i: [4, 5, 6, 7] }, // +Z
+            { fi: 3, l: 0.80, i: [1, 0, 3, 2] }, // -Z
+            { fi: 4, l: 0.76, i: [5, 1, 2, 6] }, // +X
+            { fi: 5, l: 0.84, i: [0, 4, 7, 3] }, // -X
+          ];
+          const verts = [];
+          const ord = [0, 1, 2, 0, 2, 3];
+          for (const fd of faceDefs) {
+            const tileIdx = getBlockFaceTile(blockId, fd.fi);
+            const u0 = (tileIdx + 0.01) / TILE_COUNT, u1 = (tileIdx + 0.99) / TILE_COUNT;
+            const uvs = [[u0, 0.99], [u1, 0.99], [u1, 0.01], [u0, 0.01]];
+            for (const k of ord) {
+              const p = xf[fd.i[k]];
+              verts.push(p[0], p[1], p[2], uvs[k][0], uvs[k][1], fd.l);
+            }
+          }
+          gl.useProgram(progWorld);
+          gl.uniformMatrix4fv(locW.uProj, false, vmProj);
+          gl.uniformMatrix4fv(locW.uView, false, viewIdentity);
+          gl.uniform1f(locW.uAmbient, Math.max(0.85, ambient));
+          gl.bindBuffer(gl.ARRAY_BUFFER, handTexBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+          gl.enableVertexAttribArray(locW.aPos);
+          gl.vertexAttribPointer(locW.aPos, 3, gl.FLOAT, false, 24, 0);
+          gl.enableVertexAttribArray(locW.aUV);
+          gl.vertexAttribPointer(locW.aUV, 2, gl.FLOAT, false, 24, 12);
+          gl.enableVertexAttribArray(locW.aLight);
+          gl.vertexAttribPointer(locW.aLight, 1, gl.FLOAT, false, 24, 20);
+          gl.drawArrays(gl.TRIANGLES, 0, verts.length / 6);
+        }
+      }
+
+      const paperdollCanvas = document.getElementById("paperdollCanvas");
+      const pdCtx = paperdollCanvas.getContext("2d");
+
+      function drawPaperdoll(now) {
+        const ctx = pdCtx;
+        ctx.clearRect(0, 0, 64, 76);
+
+        const walkAmp = Math.min(1, Math.hypot(
+          (keys.has("KeyW") || keys.has("ArrowUp") || keys.has("KeyS") || keys.has("ArrowDown") || padState.forward || padState.backward) ? 1 : 0,
+          (keys.has("KeyA") || keys.has("ArrowLeft") || keys.has("KeyD") || keys.has("ArrowRight") || padState.left || padState.right) ? 1 : 0
+        ));
+        const legSwing = walkAmp * Math.sin(player.walkBob) * 3.5;
+        const armSwingPx = player.armSwing > 0 ? -Math.sin(player.armSwing * Math.PI) * 7 : legSwing * 0.7;
+        const bobY = state.flying ? Math.sin(now * 0.005) * 2.5 : Math.abs(Math.cos(player.walkBob * 0.5)) * walkAmp * 1.5;
+
+        const cx = 32;
+        const topY = 8 - bobY;
+
+        // Soft ground shadow
+        ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+        ctx.beginPath();
+        ctx.ellipse(cx, 70, 14, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs (blue pants)
+        ctx.fillStyle = "#2563eb";
+        ctx.fillRect(cx - 8, topY + 42 + legSwing * 0.4, 7, 16);
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillRect(cx + 1, topY + 42 - legSwing * 0.4, 7, 16);
+        // Shoes
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(cx - 8, topY + 55 + legSwing * 0.4, 7, 4);
+        ctx.fillRect(cx + 1, topY + 55 - legSwing * 0.4, 7, 4);
+
+        // Left arm
+        ctx.fillStyle = "#14b8a6";
+        ctx.fillRect(cx - 14, topY + 23 - legSwing * 0.4, 6, 7);
+        ctx.fillStyle = "#f5c8a4";
+        ctx.fillRect(cx - 14, topY + 30 - legSwing * 0.4, 6, 11);
+
+        // Torso (teal shirt)
+        ctx.fillStyle = "#0d9488";
+        ctx.fillRect(cx - 8, topY + 23, 16, 19);
+        ctx.fillStyle = "#2dd4bf";
+        ctx.fillRect(cx - 6, topY + 25, 12, 5);
+
+        // Right arm + held tool/block
+        const rArmY = topY + 23 + armSwingPx;
+        ctx.fillStyle = "#14b8a6";
+        ctx.fillRect(cx + 8, rArmY, 6, 7);
+        ctx.fillStyle = "#f5c8a4";
+        ctx.fillRect(cx + 8, rArmY + 7, 6, 11);
+
+        if (state.tool === "dig") {
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(cx + 12, rArmY + 2, 2, 13);
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(cx + 9, rArmY, 9, 3);
+        } else {
+          const bId = HOTBAR_BLOCKS[state.selectedSlot];
+          const tile = getBlockFaceTile(bId, 2);
+          ctx.drawImage(atlasCanvas, tile * 16, 0, 16, 16, cx + 10, rArmY + 8, 9, 9);
+        }
+
+        // Head + hair + smiling face
+        ctx.fillStyle = "#f5c8a4";
+        ctx.fillRect(cx - 10, topY + 3, 20, 20);
+        // Hair
+        ctx.fillStyle = "#5c3a21";
+        ctx.fillRect(cx - 10, topY + 3, 20, 6);
+        ctx.fillRect(cx - 10, topY + 8, 3, 4);
+        ctx.fillRect(cx + 7, topY + 8, 3, 4);
+        // Eyes (blink every ~4s)
+        const blink = (now % 4200) > 4060;
+        ctx.fillStyle = "#1e293b";
+        if (blink) {
+          ctx.fillRect(cx - 6, topY + 14, 4, 1);
+          ctx.fillRect(cx + 2, topY + 14, 4, 1);
+        } else {
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(cx - 7, topY + 12, 5, 4);
+          ctx.fillRect(cx + 2, topY + 12, 5, 4);
+          ctx.fillStyle = "#1d4ed8";
+          ctx.fillRect(cx - 5, topY + 13, 3, 3);
+          ctx.fillRect(cx + 3, topY + 13, 3, 3);
+        }
+        // Cute smile
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(cx - 3, topY + 19, 6, 2);
+
+        const statusEl = document.getElementById("avatarStatusText");
+        if (statusEl) {
+          statusEl.textContent = state.flying ? "🕊️ 飛行小主角" : state.tool === "dig" ? "⛏️ 挖寶小主角" : "🧱 蓋房小主角";
+        }
+      }
+
+      function bindWorldAttrs(buf) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(locW.aPos);
+        gl.vertexAttribPointer(locW.aPos, 3, gl.FLOAT, false, 24, 0);
+        gl.enableVertexAttribArray(locW.aUV);
+        gl.vertexAttribPointer(locW.aUV, 2, gl.FLOAT, false, 24, 12);
+        gl.enableVertexAttribArray(locW.aLight);
+        gl.vertexAttribPointer(locW.aLight, 1, gl.FLOAT, false, 24, 20);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
