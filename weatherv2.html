@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雙北即時與逐時天氣查詢｜臺北市・新北市各區</title>
+  <style>
+    :root {
+      --bg-gradient-1: #0b132b;
+      --bg-gradient-2: #1c2541;
+      --bg-gradient-3: #283b63;
+      --card-bg: rgba(255, 255, 255, 0.08);
+      --card-bg-strong: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.15);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --warm: #fb923c;
+      --warm-soft: rgba(251, 146, 60, 0.18);
+      --rain: #60a5fa;
+      --rain-soft: rgba(59, 130, 246, 0.22);
+      --clear: #34d399;
+      --clear-soft: rgba(52, 211, 153, 0.18);
+      --danger: #f87171;
+      --shadow: 0 18px 45px rgba(2, 6, 23, 0.45);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: radial-gradient(circle at 15% 15%, #1e3a5f 0%, transparent 45%),
+                  radial-gradient(circle at 85% 20%, #1d2d50 0%, transparent 45%),
+                  linear-gradient(155deg, var(--bg-gradient-1) 0%, var(--bg-gradient-2) 52%, var(--bg-gradient-3) 100%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    /* Header */
+    .header {
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .title-block h1 {
+      font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-block p {
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-secondary);
+    }
+
+    .badge.live::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--clear);
+      box-shadow: 0 0 8px var(--clear);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.3);
+    }
+
+    /* Controls panel */
+    .controls {
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .city-tabs {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 4px;
+    }
+
+    .city-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .city-tab.active {
+      background: var(--accent);
+      color: #082f49;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .search-select-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .input-wrap {
+      position: relative;
+      min-width: 200px;
+    }
+
+    .input-wrap input,
+    .select-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+
+    .input-wrap input:focus,
+    .select-input:focus {
+      border-color: var(--accent);
+    }
+
+    .select-input {
+      width: auto;
+      min-width: 175px;
+      cursor: pointer;
+    }
+
+    .select-input option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* District pills */
+    .district-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .district-pills::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .district-pills::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+
+    .district-pill {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .district-pill:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+
+    .district-pill.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .district-pill .mini-meta {
+      font-size: 0.74rem;
+      opacity: 0.85;
+    }
+
+    .rain-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--rain);
+      display: inline-block;
+    }
+
+    /* Error / Status Banner */
+    .status-banner {
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-banner.error {
+      display: flex;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    /* Current Hero Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-main {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .location-name {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .location-sub {
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      margin-top: 4px;
+    }
+
+    .rain-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .rain-status-pill.raining {
+      background: var(--rain-soft);
+      border: 1px solid rgba(96, 165, 250, 0.55);
+      color: #bfdbfe;
+    }
+
+    .rain-status-pill.dry {
+      background: var(--clear-soft);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+
+    .hero-temp-row {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .weather-icon-lg {
+      font-size: 4rem;
+      line-height: 1;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.35));
+    }
+
+    .temp-display {
+      font-size: clamp(2.8rem, 6vw, 4rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .temp-unit {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      vertical-align: top;
+      margin-left: 2px;
+    }
+
+    .condition-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .condition-text {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .feels-like-inline {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .hero-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .hero-summary-bar strong {
+      color: var(--text-primary);
+    }
+
+    /* Metric cards */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .metric-card {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .metric-label {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .metric-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Hourly Forecast Section */
+    .forecast-section {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .forecast-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .forecast-title h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .forecast-title p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .range-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .preset-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .preset-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.82rem;
+    }
+
+    .slider-wrap input[type="range"] {
+      width: 110px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* SVG Chart */
+    .chart-box {
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-md);
+      padding: 14px 14px 10px;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      padding-left: 6px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-line {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .legend-bar {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.79rem;
+      color: var(--text-primary);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+      display: none;
+      min-width: 170px;
+    }
+
+    /* Hourly Cards */
+    .hourly-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .hour-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .hour-card:hover {
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .hour-card.is-now {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.11);
+    }
+
+    .hour-card.is-rainy {
+      border-color: rgba(96, 165, 250, 0.45);
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.16), rgba(255, 255, 255, 0.04));
+    }
+
+    .hour-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .hour-time {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .hour-offset {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+    }
+
+    .hour-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 2px 0;
+    }
+
+    .hour-icon {
+      font-size: 1.65rem;
+    }
+
+    .hour-temp {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .hour-cond {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hour-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 6px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hour-stats span strong {
+      color: var(--text-primary);
+    }
+
+    .hour-rain-tag {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-align: center;
+    }
+
+    .hour-rain-tag.rain {
+      background: var(--rain-soft);
+      color: #bfdbfe;
+    }
+
+    .hour-rain-tag.dry {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-muted);
+    }
+
+    /* Hourly Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-secondary);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    tr.row-now td {
+      background: rgba(56, 189, 248, 0.11);
+    }
+
+    tr.row-rain td {
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    /* City Overview Grid */
+    .overview-section {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .overview-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .overview-header h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .overview-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .overview-card:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .overview-card.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .overview-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .overview-mid {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .overview-temp {
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    .overview-meta {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding-top: 4px;
+    }
+
+    .loading-pulse {
+      animation: pulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px 10px 36px; }
+      .header, .controls, .hero-main, .forecast-section, .overview-section {
+        padding: 16px;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="glass header">
+      <div class="title-block">
+        <h1><span>🌤️</span> 雙北即時與逐時天氣查詢</h1>
+        <p>涵蓋臺北市 12 區、新北市 29 區｜即時降雨、降雨機率、溫度、體感溫度與相對溼度（預設 n+8 小時，最長 48 小時）</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge live" id="sourceBadge">Open-Meteo 免金鑰即時資料</span>
+        <span class="badge" id="updatedAt">更新時間：載入中...</span>
+        <button class="btn btn-primary" id="refreshBtn" type="button">↻ 重新整理</button>
+      </div>
+    </header>
+
+    <!-- Controls -->
+    <section class="glass controls">
+      <div class="controls-top">
+        <div class="city-tabs" role="tablist" aria-label="縣市切換">
+          <button class="city-tab active" data-city="all" type="button">雙北全部 (41區)</button>
+          <button class="city-tab" data-city="taipei" type="button">臺北市 (12區)</button>
+          <button class="city-tab" data-city="newtaipei" type="button">新北市 (29區)</button>
+        </div>
+
+        <div class="search-select-group">
+          <div class="input-wrap">
+            <input id="districtSearch" type="search" placeholder="搜尋行政區（例：大安、板橋）" aria-label="搜尋行政區" />
+          </div>
+          <select id="districtSelect" class="select-input" aria-label="快速選擇行政區"></select>
+        </div>
+      </div>
+
+      <div class="district-pills" id="districtPills" aria-label="行政區列表"></div>
+    </section>
+
+    <!-- Error banner -->
+    <div class="status-banner" id="statusBanner" role="alert">
+      <span id="statusMessage"></span>
+      <button class="btn" id="retryBtn" type="button">重試</button>
+    </div>
+
+    <!-- Current Weather Hero -->
+    <section class="hero-grid" id="heroSection">
+      <div class="glass hero-main">
+        <div class="hero-top">
+          <div>
+            <div class="location-name" id="heroLocation">臺北市 中正區</div>
+            <div class="location-sub" id="heroCoords">緯度 -- / 經度 -- ・台北時間 --</div>
+          </div>
+          <div class="rain-status-pill dry" id="rainStatusPill">
+            <span id="rainStatusIcon">☀️</span>
+            <span id="rainStatusText">檢查降雨狀態中...</span>
+          </div>
+        </div>
+
+        <div class="hero-temp-row">
+          <div class="weather-icon-lg" id="heroWeatherIcon">⛅</div>
+          <div>
+            <div class="temp-display">
+              <span id="heroTemp">--</span><span class="temp-unit">°C</span>
+            </div>
+          </div>
+          <div class="condition-block">
+            <div class="condition-text" id="heroCondition">載入中...</div>
+            <div class="feels-like-inline">體感溫度 <strong id="heroFeelsLikeInline">--°C</strong></div>
+          </div>
+        </div>
+
+        <div class="hero-summary-bar" id="heroSummaryBar">
+          <span>未來區間：<strong id="summaryRangeLabel">n+8 小時</strong></span>
+          <span>溫度範圍：<strong id="summaryTempRange">--</strong></span>
+          <span>最高降雨機率：<strong id="summaryMaxPop">--</strong></span>
+          <span>預計有雨時段：<strong id="summaryRainHours">--</strong></span>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="glass metric-card">
+          <div class="metric-label"><span>目前是否降雨</span><span>🌧️</span></div>
+          <div class="metric-value" id="metricRainNow">--</div>
+          <div class="metric-desc" id="metricRainAmount">目前降水量：-- mm</div>
+        </div>
+
+        <div class="glass metric-card">
+          <div class="metric-label"><span>目前時段降雨機率</span><span>☔</span></div>
+          <div class="metric-value" id="metricPopNow">--%</div>
+          <div class="metric-desc" id="metricPopDesc">該小時預報降雨機率</div>
+        </div>
+
+        <div class="glass metric-card">
+          <div class="metric-label"><span>體感溫度</span><span>🌡️</span></div>
+          <div class="metric-value" id="metricApparent">--°C</div>
+          <div class="metric-desc" id="metricApparentDiff">與實際氣溫差距：--</div>
+        </div>
+
+        <div class="glass metric-card">
+          <div class="metric-label"><span>相對溼度 / 風速</span><span>💧</span></div>
+          <div class="metric-value" id="metricHumidity">--%</div>
+          <div class="metric-desc" id="metricWind">風速：-- km/h</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hourly Forecast -->
+    <section class="glass forecast-section">
+      <div class="forecast-header">
+        <div class="forecast-title">
+          <h2><span>🕒</span> 每小時天氣預報（<span id="rangeTitleBadge">n ~ n+8 小時</span>）</h2>
+          <p id="rangeTimeWindow">區間起訖：載入中...</p>
+        </div>
+
+        <div class="range-controls">
+          <div class="preset-group" role="group" aria-label="預報時間區間快速選擇">
+            <button class="preset-btn active" data-hours="8" type="button">n+8h (預設)</button>
+            <button class="preset-btn" data-hours="12" type="button">12h</button>
+            <button class="preset-btn" data-hours="24" type="button">24h</button>
+            <button class="preset-btn" data-hours="36" type="button">36h</button>
+            <button class="preset-btn" data-hours="48" type="button">48h</button>
+          </div>
+
+          <label class="slider-wrap" title="微調未來查詢小時數（1 ~ 48 小時）">
+            <span>n +</span>
+            <input id="hoursSlider" type="range" min="1" max="48" value="8" />
+            <strong id="hoursSliderVal">8 小時</strong>
+          </label>
+
+          <div class="view-toggle" role="group" aria-label="檢視模式">
+            <button class="preset-btn" data-view="cards" type="button">卡片</button>
+            <button class="preset-btn active" data-view="table" type="button">表格</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive SVG Chart -->
+      <div class="chart-box" id="chartBox">
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-line" style="background:#38bdf8;"></span> 溫度 (°C)</span>
+          <span class="legend-item"><span class="legend-line" style="border-top:2px dashed #fb923c; height:0;"></span> 體感溫度 (°C)</span>
+          <span class="legend-item"><span class="legend-bar" style="background:rgba(96,165,250,0.45);"></span> 降雨機率 (%)</span>
+        </div>
+        <div id="svgChartContainer"></div>
+        <div class="chart-tooltip" id="chartTooltip"></div>
+      </div>
+
+      <!-- Hourly Cards / Table -->
+      <div class="hourly-cards" id="hourlyCards" style="display:none;"></div>
+      <div class="table-wrap" id="hourlyTableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>時段</th>
+              <th>相對小時</th>
+              <th>天氣狀況</th>
+              <th>是否降雨 / 降水量</th>
+              <th>降雨機率</th>
+              <th>溫度</th>
+              <th>體感溫度</th>
+              <th>相對溼度</th>
+              <th>風速</th>
+            </tr>
+          </thead>
+          <tbody id="hourlyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- All Districts Quick Overview -->
+    <section class="glass overview-section">
+      <div class="overview-header">
+        <h2><span>🗺️</span> 雙北各區即時天氣總覽（點擊切換行政區）</h2>
+        <span class="badge" id="overviewCountBadge">載入雙北 41 區中...</span>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </section>
+
+    <footer class="footer-note">
+      氣象資料即時來源：Open-Meteo Forecast API（無需 API Key，支援每小時溫度、體感溫度、相對溼度、降雨機率與即時降水量，時區 Asia/Taipei）。
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 臺北市 12 區 + 新北市 29 區（共 41 區）WGS84 座標
+      const DISTRICTS = [
+        // 臺北市 (12)
+        { id: "tp-zhongzheng", city: "臺北市", cityKey: "taipei", name: "中正區", lat: 25.0324, lon: 121.5183 },
+        { id: "tp-datong",     city: "臺北市", cityKey: "taipei", name: "大同區", lat: 25.0634, lon: 121.5133 },
+        { id: "tp-zhongshan",  city: "臺北市", cityKey: "taipei", name: "中山區", lat: 25.0644, lon: 121.5335 },
+        { id: "tp-songshan",   city: "臺北市", cityKey: "taipei", name: "松山區", lat: 25.0497, lon: 121.5772 },
+        { id: "tp-daan",       city: "臺北市", cityKey: "taipei", name: "大安區", lat: 25.0264, lon: 121.5435 },
+        { id: "tp-wanhua",     city: "臺北市", cityKey: "taipei", name: "萬華區", lat: 25.0349, lon: 121.4997 },
+        { id: "tp-xinyi",      city: "臺北市", cityKey: "taipei", name: "信義區", lat: 25.0330, lon: 121.5654 },
+        { id: "tp-shilin",     city: "臺北市", cityKey: "taipei", name: "士林區", lat: 25.0928, lon: 121.5250 },
+        { id: "tp-beitou",     city: "臺北市", cityKey: "taipei", name: "北投區", lat: 25.1324, lon: 121.5014 },
+        { id: "tp-neihu",      city: "臺北市", cityKey: "taipei", name: "內湖區", lat: 25.0697, lon: 121.5889 },
+        { id: "tp-nangang",    city: "臺北市", cityKey: "taipei", name: "南港區", lat: 25.0553, lon: 121.6068 },
+        { id: "tp-wenshan",    city: "臺北市", cityKey: "taipei", name: "文山區", lat: 24.9896, lon: 121.5705 },
+
+        // 新北市 (29)
+        { id: "ntp-banqiao",   city: "新北市", cityKey: "newtaipei", name: "板橋區", lat: 25.0119, lon: 121.4657 },
+        { id: "ntp-sanchong",  city: "新北市", cityKey: "newtaipei", name: "三重區", lat: 25.0615, lon: 121.4867 },
+        { id: "ntp-zhonghe",   city: "新北市", cityKey: "newtaipei", name: "中和區", lat: 24.9994, lon: 121.4988 },
+        { id: "ntp-yonghe",    city: "新北市", cityKey: "newtaipei", name: "永和區", lat: 25.0082, lon: 121.5159 },
+        { id: "ntp-xinzhuang", city: "新北市", cityKey: "newtaipei", name: "新莊區", lat: 25.0359, lon: 121.4504 },
+        { id: "ntp-xindian",   city: "新北市", cityKey: "newtaipei", name: "新店區", lat: 24.9675, lon: 121.5418 },
+        { id: "ntp-shulin",    city: "新北市", cityKey: "newtaipei", name: "樹林區", lat: 24.9907, lon: 121.4205 },
+        { id: "ntp-yingge",    city: "新北市", cityKey: "newtaipei", name: "鶯歌區", lat: 24.9554, lon: 121.3542 },
+        { id: "ntp-sanxia",    city: "新北市", cityKey: "newtaipei", name: "三峽區", lat: 24.9343, lon: 121.3689 },
+        { id: "ntp-tamsui",    city: "新北市", cityKey: "newtaipei", name: "淡水區", lat: 25.1695, lon: 121.4408 },
+        { id: "ntp-xizhi",     city: "新北市", cityKey: "newtaipei", name: "汐止區", lat: 25.0672, lon: 121.6626 },
+        { id: "ntp-ruifang",   city: "新北市", cityKey: "newtaipei", name: "瑞芳區", lat: 25.1089, lon: 121.8062 },
+        { id: "ntp-tucheng",   city: "新北市", cityKey: "newtaipei", name: "土城區", lat: 24.9722, lon: 121.4434 },
+        { id: "ntp-luzhou",    city: "新北市", cityKey: "newtaipei", name: "蘆洲區", lat: 25.0849, lon: 121.4737 },
+        { id: "ntp-wugu",      city: "新北市", cityKey: "newtaipei", name: "五股區", lat: 25.0827, lon: 121.4381 },
+        { id: "ntp-taishan",   city: "新北市", cityKey: "newtaipei", name: "泰山區", lat: 25.0589, lon: 121.4308 },
+        { id: "ntp-linkou",    city: "新北市", cityKey: "newtaipei", name: "林口區", lat: 25.0775, lon: 121.3916 },
+        { id: "ntp-shenkeng",  city: "新北市", cityKey: "newtaipei", name: "深坑區", lat: 25.0023, lon: 121.6159 },
+        { id: "ntp-shiding",   city: "新北市", cityKey: "newtaipei", name: "石碇區", lat: 24.9916, lon: 121.6585 },
+        { id: "ntp-pinglin",   city: "新北市", cityKey: "newtaipei", name: "坪林區", lat: 24.9373, lon: 121.7112 },
+        { id: "ntp-sanzhi",    city: "新北市", cityKey: "newtaipei", name: "三芝區", lat: 25.2581, lon: 121.5008 },
+        { id: "ntp-shimen",    city: "新北市", cityKey: "newtaipei", name: "石門區", lat: 25.2904, lon: 121.5666 },
+        { id: "ntp-bali",      city: "新北市", cityKey: "newtaipei", name: "八里區", lat: 25.1467, lon: 121.3982 },
+        { id: "ntp-pingxi",    city: "新北市", cityKey: "newtaipei", name: "平溪區", lat: 25.0258, lon: 121.7388 },
+        { id: "ntp-shuangxi",  city: "新北市", cityKey: "newtaipei", name: "雙溪區", lat: 25.0334, lon: 121.8655 },
+        { id: "ntp-gongliao",  city: "新北市", cityKey: "newtaipei", name: "貢寮區", lat: 25.0220, lon: 121.9087 },
+        { id: "ntp-jinshan",   city: "新北市", cityKey: "newtaipei", name: "金山區", lat: 25.2219, lon: 121.6341 },
+        { id: "ntp-wanli",     city: "新北市", cityKey: "newtaipei", name: "萬里區", lat: 25.1782, lon: 121.6894 },
+        { id: "ntp-wulai",     city: "新北市", cityKey: "newtaipei", name: "烏來區", lat: 24.8654, lon: 121.5513 }
+      ];
+
+      const CACHE_TTL_MS = 5 * 60 * 1000;
+      const RAIN_CODES = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99]);
+
+      const state = {
+        cityFilter: "all",
+        searchQuery: "",
+        selectedDistrictId: "tp-zhongzheng",
+        rangeHours: 8,
+        viewMode: "table",
+        weatherCache: new Map(), // id -> { data, fetchedAt }
+        isLoading: false
+      };
+
+      const el = {
+        updatedAt: document.getElementById("updatedAt"),
+        refreshBtn: document.getElementById("refreshBtn"),
+        retryBtn: document.getElementById("retryBtn"),
+        statusBanner: document.getElementById("statusBanner"),
+        statusMessage: document.getElementById("statusMessage"),
+        districtSearch: document.getElementById("districtSearch"),
+        districtSelect: document.getElementById("districtSelect"),
+        districtPills: document.getElementById("districtPills"),
+        heroLocation: document.getElementById("heroLocation"),
+        heroCoords: document.getElementById("heroCoords"),
+        rainStatusPill: document.getElementById("rainStatusPill"),
+        rainStatusIcon: document.getElementById("rainStatusIcon"),
+        rainStatusText: document.getElementById("rainStatusText"),
+        heroWeatherIcon: document.getElementById("heroWeatherIcon"),
+        heroTemp: document.getElementById("heroTemp"),
+        heroCondition: document.getElementById("heroCondition"),
+        heroFeelsLikeInline: document.getElementById("heroFeelsLikeInline"),
+        summaryRangeLabel: document.getElementById("summaryRangeLabel"),
+        summaryTempRange: document.getElementById("summaryTempRange"),
+        summaryMaxPop: document.getElementById("summaryMaxPop"),
+        summaryRainHours: document.getElementById("summaryRainHours"),
+        metricRainNow: document.getElementById("metricRainNow"),
+        metricRainAmount: document.getElementById("metricRainAmount"),
+        metricPopNow: document.getElementById("metricPopNow"),
+        metricPopDesc: document.getElementById("metricPopDesc"),
+        metricApparent: document.getElementById("metricApparent"),
+        metricApparentDiff: document.getElementById("metricApparentDiff"),
+        metricHumidity: document.getElementById("metricHumidity"),
+        metricWind: document.getElementById("metricWind"),
+        rangeTitleBadge: document.getElementById("rangeTitleBadge"),
+        rangeTimeWindow: document.getElementById("rangeTimeWindow"),
+        hoursSlider: document.getElementById("hoursSlider"),
+        hoursSliderVal: document.getElementById("hoursSliderVal"),
+        svgChartContainer: document.getElementById("svgChartContainer"),
+        chartBox: document.getElementById("chartBox"),
+        chartTooltip: document.getElementById("chartTooltip"),
+        hourlyCards: document.getElementById("hourlyCards"),
+        hourlyTableWrap: document.getElementById("hourlyTableWrap"),
+        hourlyTableBody: document.getElementById("hourlyTableBody"),
+        overviewGrid: document.getElementById("overviewGrid"),
+        overviewCountBadge: document.getElementById("overviewCountBadge")
+      };
+
+      function getWmoInfo(code, isDay = 1) {
+        const map = {
+          0:  { text: "晴朗無雲", icon: isDay ? "☀️" : "🌙" },
+          1:  { text: "大致晴朗", icon: isDay ? "🌤️" : "🌙" },
+          2:  { text: "多雲時晴", icon: isDay ? "⛅" : "☁️" },
+          3:  { text: "陰天多雲", icon: "☁️" },
+          45: { text: "起霧", icon: "🌫️" },
+          48: { text: "濃霧", icon: "🌫️" },
+          51: { text: "細微毛毛雨", icon: "🌦️" },
+          53: { text: "毛毛雨", icon: "🌦️" },
+          55: { text: "較強毛毛雨", icon: "🌧️" },
+          56: { text: "凍毛雨", icon: "🌧️" },
+          57: { text: "強凍毛雨", icon: "🌧️" },
+          61: { text: "小雨", icon: "🌧️" },
+          63: { text: "中雨", icon: "🌧️" },
+          65: { text: "大雨", icon: "⛈️" },
+          66: { text: "凍雨", icon: "🌧️" },
+          67: { text: "強凍雨", icon: "🌧️" },
+          80: { text: "短暫陣雨", icon: "🌦️" },
+          81: { text: "陣雨", icon: "🌧️" },
+          82: { text: "強陣雨", icon: "⛈️" },
+          95: { text: "雷雨", icon: "⛈️" },
+          96: { text: "雷雨伴隨小冰雹", icon: "⛈️" },
+          99: { text: "強雷雨伴隨冰雹", icon: "⛈️" }
+        };
+        return map[code] || { text: "多雲", icon: "☁️" };
+      }
+
+      function getTaipeiNowIsoHour() {
+        const parts = new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Asia/Taipei",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          hour12: false
+        }).formatToParts(new Date());
+        const get = (t) => parts.find((p) => p.type === t)?.value || "00";
+        return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:00`;
+      }
+
+      function getTaipeiDateStr(offsetDays = 0) {
+        const d = new Date(Date.now() + offsetDays * 86400000);
+        const parts = new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Asia/Taipei",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(d);
+        const get = (t) => parts.find((p) => p.type === t)?.value || "00";
+        return `${get("year")}-${get("month")}-${get("day")}`;
+      }
+
+      function formatTaipeiClock() {
+        return new Intl.DateTimeFormat("zh-TW", {
+          timeZone: "Asia/Taipei",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        }).format(new Date());
+      }
+
+      function formatHourLabel(isoTime) {
+        const [datePart, timePart] = isoTime.split("T");
+        const today = getTaipeiDateStr(0);
+        const tomorrow = getTaipeiDateStr(1);
+        const dayAfter = getTaipeiDateStr(2);
+        let dayLabel = datePart.slice(5).replace("-", "/");
+        if (datePart === today) dayLabel = "今天";
+        else if (datePart === tomorrow) dayLabel = "明天";
+        else if (datePart === dayAfter) dayLabel = "後天";
+        return { dayLabel, timeLabel: timePart.slice(0, 5), fullLabel: `${dayLabel} ${timePart.slice(0, 5)}` };
+      }
+
+      function isRainingNow(current) {
+        if (!current) return false;
+        const precip = Number(current.precipitation || 0);
+        const rain = Number(current.rain || 0);
+        const showers = Number(current.showers || 0);
+        return precip > 0 || rain > 0 || showers > 0 || RAIN_CODES.has(Number(current.weather_code));
+      }
+
+      function isHourRaining(hourItem) {
+        return Number(hourItem.precipitation || 0) > 0 || RAIN_CODES.has(Number(hourItem.weatherCode));
+      }
+
+      function buildApiUrl(districtList) {
+        const lats = districtList.map((d) => d.lat.toFixed(4)).join(",");
+        const lons = districtList.map((d) => d.lon.toFixed(4)).join(",");
+        const params = new URLSearchParams({
+          latitude: lats,
+          longitude: lons,
+          current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,weather_code,wind_speed_10m",
+          hourly: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m",
+          timezone: "Asia/Taipei",
+          forecast_days: "4"
+        });
+        return `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+      }
+
+      async function fetchDistrictBatch(districtList) {
+        const res = await fetch(buildApiUrl(districtList));
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} 無法取得氣象資料`);
+        }
+        const json = await res.json();
+        const arr = Array.isArray(json) ? json : [json];
+        const now = Date.now();
+        districtList.forEach((dist, idx) => {
+          if (arr[idx]) {
+            state.weatherCache.set(dist.id, { data: arr[idx], fetchedAt: now });
+          }
+        });
+      }
+
+      async function loadAllWeather(force = false) {
+        if (state.isLoading) return;
+        state.isLoading = true;
+        hideError();
+        el.refreshBtn.disabled = true;
+        el.refreshBtn.textContent = "更新中...";
+
+        try {
+          const activeDist = DISTRICTS.find((d) => d.id === state.selectedDistrictId) || DISTRICTS[0];
+          const activeCached = state.weatherCache.get(activeDist.id);
+          const now = Date.now();
+
+          if (force || !activeCached || now - activeCached.fetchedAt > CACHE_TTL_MS) {
+            // 先載入目前行政區所屬縣市，讓主畫面立刻出現
+            const primaryCity = DISTRICTS.filter((d) => d.cityKey === activeDist.cityKey);
+            const otherCity = DISTRICTS.filter((d) => d.cityKey !== activeDist.cityKey);
+
+            await fetchDistrictBatch(primaryCity);
+            renderAll();
+
+            // 背景補齊另一個縣市（雙北全 41 區）
+            await fetchDistrictBatch(otherCity);
+          }
+
+          el.updatedAt.textContent = `更新時間：${formatTaipeiClock()}`;
+          renderAll();
+        } catch (err) {
+          showError(`讀取天氣資料失敗：${err.message || "請檢查網路連線後重試"}`);
+        } finally {
+          state.isLoading = false;
+          el.refreshBtn.disabled = false;
+          el.refreshBtn.textContent = "↻ 重新整理";
+        }
+      }
+
+      function showError(msg) {
+        el.statusMessage.textContent = msg;
+        el.statusBanner.classList.add("error");
+      }
+
+      function hideError() {
+        el.statusBanner.classList.remove("error");
+      }
+
+      function getFilteredDistricts() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return DISTRICTS.filter((d) => {
+          const cityMatch = state.cityFilter === "all" || d.cityKey === state.cityFilter;
+          const searchMatch = !q || d.name.toLowerCase().includes(q) || d.city.toLowerCase().includes(q);
+          return cityMatch && searchMatch;
+        });
+      }
+
+      function extractHourlySlice(weatherData, rangeHours) {
+        const h = weatherData.hourly;
+        if (!h || !Array.isArray(h.time)) return [];
+
+        const currentHourIso = weatherData.current?.time
+          ? `${weatherData.current.time.slice(0, 13)}:00`
+          : getTaipeiNowIsoHour();
+
+        let startIdx = h.time.indexOf(currentHourIso);
+        if (startIdx === -1) {
+          const fallbackIso = getTaipeiNowIsoHour();
+          startIdx = h.time.findIndex((t) => t >= fallbackIso);
+          if (startIdx === -1) startIdx = 0;
+        }
+
+        // n ~ n + rangeHours（含目前整點 n 到 n+rangeHours）
+        const endIdx = Math.min(h.time.length, startIdx + rangeHours + 1);
+        const list = [];
+        for (let i = startIdx; i < endIdx; i++) {
+          const offset = i - startIdx;
+          const iso = h.time[i];
+          const hourNum = Number(iso.slice(11, 13));
+          const isDay = hourNum >= 6 && hourNum < 18 ? 1 : 0;
+          list.push({
+            offset,
+            iso,
+            label: formatHourLabel(iso),
+            temp: Number(h.temperature_2m[i]),
+            apparent: Number(h.apparent_temperature[i]),
+            humidity: Number(h.relative_humidity_2m[i]),
+            pop: Number(h.precipitation_probability[i] ?? 0),
+            precipitation: Number(h.precipitation[i] ?? 0),
+            weatherCode: Number(h.weather_code[i]),
+            wind: Number(h.wind_speed_10m[i] ?? 0),
+            isDay
+          });
+        }
+        return list;
+      }
+
+      function renderControls() {
+        const filtered = getFilteredDistricts();
+
+        // Select dropdown
+        el.districtSelect.innerHTML = "";
+        DISTRICTS.forEach((d) => {
+          const opt = document.createElement("option");
+          opt.value = d.id;
+          opt.textContent = `${d.city} ${d.name}`;
+          if (d.id === state.selectedDistrictId) opt.selected = true;
+          el.districtSelect.appendChild(opt);
+        });
+
+        // Pills
+        el.districtPills.innerHTML = "";
+        if (filtered.length === 0) {
+          const empty = document.createElement("span");
+          empty.style.color = "var(--text-muted)";
+          empty.style.fontSize = "0.85rem";
+          empty.textContent = "找不到符合的行政區，請清除搜尋條件。";
+          el.districtPills.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach((d) => {
+          const cached = state.weatherCache.get(d.id)?.data;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `district-pill${d.id === state.selectedDistrictId ? " active" : ""}`;
+          btn.dataset.id = d.id;
+
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = state.cityFilter === "all" ? `${d.city.slice(0, 2)}・${d.name}` : d.name;
+          btn.appendChild(nameSpan);
+
+          if (cached?.current) {
+            if (isRainingNow(cached.current)) {
+              const dot = document.createElement("span");
+              dot.className = "rain-dot";
+              dot.title = "目前降雨中";
+              btn.appendChild(dot);
+            }
+            const meta = document.createElement("span");
+            meta.className = "mini-meta";
+            meta.textContent = `${Math.round(cached.current.temperature_2m)}°`;
+            btn.appendChild(meta);
+          }
+
+          btn.addEventListener("click", () => selectDistrict(d.id));
+          el.districtPills.appendChild(btn);
+        });
+      }
+
+      function renderHero(dist, weatherData, hourlySlice) {
+        el.heroLocation.textContent = `${dist.city} ${dist.name}`;
+        const curTime = weatherData?.current?.time ? weatherData.current.time.replace("T", " ") : "--";
+        el.heroCoords.textContent = `緯度 ${dist.lat.toFixed(4)} / 經度 ${dist.lon.toFixed(4)} ・ 觀測參考時間 ${curTime} (Asia/Taipei)`;
+
+        if (!weatherData?.current) {
+          el.heroTemp.textContent = "--";
+          el.heroCondition.textContent = "資料載入中...";
+          return;
+        }
+
+        const cur = weatherData.current;
+        const wmo = getWmoInfo(cur.weather_code, cur.is_day);
+        const raining = isRainingNow(cur);
+        const precipVal = Number(cur.precipitation || 0);
+        const nowHour = hourlySlice[0];
+        const popNow = nowHour ? nowHour.pop : 0;
+
+        // Rain status pill & card
+        el.rainStatusPill.className = `rain-status-pill ${raining ? "raining" : "dry"}`;
+        el.rainStatusIcon.textContent = raining ? "🌧️" : "🌤️";
+        el.rainStatusText.textContent = raining
+          ? `目前降雨中（${precipVal.toFixed(1)} mm）`
+          : "目前無降雨";
+
+        el.heroWeatherIcon.textContent = wmo.icon;
+        el.heroTemp.textContent = cur.temperature_2m.toFixed(1);
+        el.heroCondition.textContent = wmo.text;
+        el.heroFeelsLikeInline.textContent = `${cur.apparent_temperature.toFixed(1)}°C`;
+
+        el.metricRainNow.textContent = raining ? "是（降雨中）" : "否（無降雨）";
+        el.metricRainNow.style.color = raining ? "#93c5fd" : "#6ee7b7";
+        el.metricRainAmount.textContent = `目前降水量：${precipVal.toFixed(1)} mm（陣雨 ${Number(cur.showers || 0).toFixed(1)} mm）`;
+
+        el.metricPopNow.textContent = `${popNow}%`;
+        el.metricPopDesc.textContent = popNow >= 60 ? "降雨機率高，建議攜帶雨具" : popNow >= 30 ? "有局部短暫雨可能" : "降雨機率偏低";
+
+        el.metricApparent.textContent = `${cur.apparent_temperature.toFixed(1)}°C`;
+        const diff = cur.apparent_temperature - cur.temperature_2m;
+        const diffSign = diff > 0 ? "+" : "";
+        el.metricApparentDiff.textContent = `與實際氣溫差距：${diffSign}${diff.toFixed(1)}°C`;
+
+        el.metricHumidity.textContent = `${Math.round(cur.relative_humidity_2m)}%`;
+        el.metricWind.textContent = `風速：${cur.wind_speed_10m.toFixed(1)} km/h`;
+
+        // Range summary
+        el.summaryRangeLabel.textContent = `n ~ n+${state.rangeHours} 小時（共 ${hourlySlice.length} 個整點）`;
+        if (hourlySlice.length > 0) {
+          const temps = hourlySlice.map((x) => x.temp);
+          const minT = Math.min(...temps).toFixed(1);
+          const maxT = Math.max(...temps).toFixed(1);
+          const maxPop = Math.max(...hourlySlice.map((x) => x.pop));
+          const rainCount = hourlySlice.filter((x) => isHourRaining(x) || x.pop >= 50).length;
+
+          el.summaryTempRange.textContent = `${minT}°C ~ ${maxT}°C`;
+          el.summaryMaxPop.textContent = `${maxPop}%`;
+          el.summaryRainHours.textContent = `${rainCount} 小時`;
+        }
+      }
+
+      function renderChart(hourlySlice) {
+        if (!hourlySlice.length) {
+          el.svgChartContainer.innerHTML = "";
+          return;
+        }
+
+        const count = hourlySlice.length;
+        const stepW = count <= 14 ? 68 : count <= 26 ? 48 : 38;
+        const padL = 42;
+        const padR = 42;
+        const padT = 24;
+        const padB = 42;
+        const width = Math.max(660, padL + padR + (count - 1) * stepW + 30);
+        const height = 220;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+
+        const allTemps = hourlySlice.flatMap((d) => [d.temp, d.apparent]);
+        const minTemp = Math.floor(Math.min(...allTemps) - 2);
+        const maxTemp = Math.ceil(Math.max(...allTemps) + 2);
+        const tempSpan = Math.max(4, maxTemp - minTemp);
+
+        const xAt = (i) => padL + (count === 1 ? plotW / 2 : (i / (count - 1)) * plotW);
+        const yTemp = (t) => padT + plotH - ((t - minTemp) / tempSpan) * plotH;
+        const yPop = (p) => padT + plotH - (p / 100) * plotH;
+
+        const tempPoints = hourlySlice.map((d, i) => `${xAt(i).toFixed(1)},${yTemp(d.temp).toFixed(1)}`).join(" ");
+        const appPoints = hourlySlice.map((d, i) => `${xAt(i).toFixed(1)},${yTemp(d.apparent).toFixed(1)}`).join(" ");
+
+        // Grid lines
+        const gridTicks = 4;
+        let gridSvg = "";
+        for (let g = 0; g <= gridTicks; g++) {
+          const val = minTemp + (tempSpan * g) / gridTicks;
+          const y = yTemp(val);
+          gridSvg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3 3" />`;
+          gridSvg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${Math.round(val)}°</text>`;
+        }
+
+        // Right axis (PoP %)
+        [0, 50, 100].forEach((p) => {
+          const y = yPop(p);
+          gridSvg += `<text x="${width - padR + 8}" y="${y + 4}" text-anchor="start" fill="#93c5fd" font-size="11">${p}%</text>`;
+        });
+
+        // Bars & x-axis labels
+        let barsSvg = "";
+        let labelsSvg = "";
+        let dotsSvg = "";
+        let hitAreasSvg = "";
+
+        const barW = Math.min(22, Math.max(8, stepW * 0.44));
+        const labelStep = count > 28 ? 3 : count > 16 ? 2 : 1;
+
+        hourlySlice.forEach((d, i) => {
+          const cx = xAt(i);
+          const barH = (d.pop / 100) * plotH;
+          const barY = padT + plotH - barH;
+          barsSvg += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barW}" height="${barH.toFixed(1)}" rx="3" fill="rgba(96,165,250,0.34)" />`;
+
+          const yt = yTemp(d.temp);
+          const ya = yTemp(d.apparent);
+          dotsSvg += `<circle cx="${cx.toFixed(1)}" cy="${yt.toFixed(1)}" r="3.5" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5" />`;
+          dotsSvg += `<circle cx="${cx.toFixed(1)}" cy="${ya.toFixed(1)}" r="2.8" fill="#fb923c" />`;
+
+          if (i % labelStep === 0 || i === count - 1) {
+            const labelTxt = d.offset === 0 ? "現在" : d.label.timeLabel;
+            labelsSvg += `<text x="${cx.toFixed(1)}" y="${height - 18}" text-anchor="middle" fill="#cbd5e1" font-size="11">${labelTxt}</text>`;
+            if (d.label.timeLabel === "00:00" || i === 0) {
+              labelsSvg += `<text x="${cx.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="#7dd3fc" font-size="10">${d.label.dayLabel}</text>`;
+            }
+          }
+
+          hitAreasSvg += `<rect class="chart-hit" data-idx="${i}" x="${(cx - stepW / 2).toFixed(1)}" y="${padT}" width="${stepW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />`;
+        });
+
+        el.svgChartContainer.innerHTML = `
+          <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="display:block; max-width:none;">
+            ${gridSvg}
+            ${barsSvg}
+            <polyline fill="none" stroke="#fb923c" stroke-width="2" stroke-dasharray="5 4" points="${appPoints}" />
+            <polyline fill="none" stroke="#38bdf8" stroke-width="2.6" points="${tempPoints}" />
+            ${dotsSvg}
+            ${labelsSvg}
+            ${hitAreasSvg}
+          </svg>
+        `;
+
+        const hits = el.svgChartContainer.querySelectorAll(".chart-hit");
+        hits.forEach((hit) => {
+          hit.addEventListener("mouseenter", (e) => showChartTooltip(e, hourlySlice[Number(hit.dataset.idx)]));
+          hit.addEventListener("mousemove", (e) => positionChartTooltip(e));
+          hit.addEventListener("mouseleave", () => {
+            el.chartTooltip.style.display = "none";
+          });
+        });
+      }
+
+      function showChartTooltip(e, item) {
+        if (!item) return;
+        const wmo = getWmoInfo(item.weatherCode, item.isDay);
+        const rainText = isHourRaining(item) ? `有雨 (${item.precipitation.toFixed(1)} mm)` : "無降雨";
+        el.chartTooltip.innerHTML = `
+          <div style="font-weight:700; margin-bottom:4px; color:#7dd3fc;">${item.label.fullLabel}（n+${item.offset}h）</div>
+          <div>天氣：${wmo.icon} ${wmo.text}</div>
+          <div>降雨狀態：<strong>${rainText}</strong></div>
+          <div>降雨機率：<strong>${item.pop}%</strong></div>
+          <div>溫度 / 體感：<strong>${item.temp.toFixed(1)}°C</strong> / ${item.apparent.toFixed(1)}°C</div>
+          <div>相對溼度：<strong>${Math.round(item.humidity)}%</strong></div>
+        `;
+        el.chartTooltip.style.display = "block";
+        positionChartTooltip(e);
+      }
+
+      function positionChartTooltip(e) {
+        const rect = el.chartBox.getBoundingClientRect();
+        const x = e.clientX - rect.left + el.chartBox.scrollLeft + 14;
+        const y = e.clientY - rect.top - 12;
+        el.chartTooltip.style.left = `${Math.min(x, el.chartBox.scrollWidth - 190)}px`;
+        el.chartTooltip.style.top = `${Math.max(8, y)}px`;
+      }
+
+      function renderHourlyForecast(hourlySlice) {
+        el.rangeTitleBadge.textContent = `n ~ n+${state.rangeHours} 小時`;
+        el.hoursSlider.value = String(state.rangeHours);
+        el.hoursSliderVal.textContent = `${state.rangeHours} 小時`;
+
+        if (hourlySlice.length > 0) {
+          const first = hourlySlice[0];
+          const last = hourlySlice[hourlySlice.length - 1];
+          el.rangeTimeWindow.textContent = `區間起訖：${first.label.fullLabel}（n）至 ${last.label.fullLabel}（n+${last.offset} 小時，共 ${hourlySlice.length} 個整點）`;
+        }
+
+        renderChart(hourlySlice);
+
+        // Toggle view
+        if (state.viewMode === "cards") {
+          el.hourlyCards.style.display = "grid";
+          el.hourlyTableWrap.style.display = "none";
+          renderHourlyCards(hourlySlice);
+        } else {
+          el.hourlyCards.style.display = "none";
+          el.hourlyTableWrap.style.display = "block";
+          renderHourlyTable(hourlySlice);
+        }
+      }
+
+      function renderHourlyCards(hourlySlice) {
+        el.hourlyCards.innerHTML = "";
+        hourlySlice.forEach((item) => {
+          const wmo = getWmoInfo(item.weatherCode, item.isDay);
+          const rainy = isHourRaining(item);
+          const card = document.createElement("div");
+          card.className = `hour-card${item.offset === 0 ? " is-now" : ""}${rainy ? " is-rainy" : ""}`;
+
+          card.innerHTML = `
+            <div class="hour-card-head">
+              <span class="hour-time">${item.label.dayLabel} ${item.label.timeLabel}</span>
+              <span class="hour-offset">${item.offset === 0 ? "目前 n" : `n+${item.offset}h`}</span>
+            </div>
+            <div class="hour-main">
+              <span class="hour-icon">${wmo.icon}</span>
+              <span class="hour-temp">${item.temp.toFixed(1)}°</span>
+            </div>
+            <div class="hour-cond" title="${wmo.text}">${wmo.text}</div>
+            <div class="hour-rain-tag ${rainy ? "rain" : "dry"}">
+              ${rainy ? `🌧️ 降雨 ${item.precipitation.toFixed(1)}mm` : "☀️ 無降雨"}
+            </div>
+            <div class="hour-stats">
+              <span>機率 <strong>${item.pop}%</strong></span>
+              <span>體感 <strong>${item.apparent.toFixed(1)}°</strong></span>
+              <span>溼度 <strong>${Math.round(item.humidity)}%</strong></span>
+              <span>風速 <strong>${Math.round(item.wind)}k</strong></span>
+            </div>
+          `;
+          el.hourlyCards.appendChild(card);
+        });
+      }
+
+      function renderHourlyTable(hourlySlice) {
+        el.hourlyTableBody.innerHTML = "";
+        hourlySlice.forEach((item) => {
+          const wmo = getWmoInfo(item.weatherCode, item.isDay);
+          const rainy = isHourRaining(item);
+          const tr = document.createElement("tr");
+          if (item.offset === 0) tr.classList.add("row-now");
+          else if (rainy) tr.classList.add("row-rain");
+
+          tr.innerHTML = `
+            <td><strong>${item.label.fullLabel}</strong></td>
+            <td>${item.offset === 0 ? "目前 (n)" : `n + ${item.offset} 小時`}</td>
+            <td>${wmo.icon} ${wmo.text}</td>
+            <td>${rainy ? `🌧️ 有雨 (${item.precipitation.toFixed(1)} mm)` : "無降雨 (0.0 mm)"}</td>
+            <td><strong>${item.pop}%</strong></td>
+            <td><strong>${item.temp.toFixed(1)}°C</strong></td>
+            <td>${item.apparent.toFixed(1)}°C</td>
+            <td>${Math.round(item.humidity)}%</td>
+            <td>${item.wind.toFixed(1)} km/h</td>
+          `;
+          el.hourlyTableBody.appendChild(tr);
+        });
+      }
+
+      function renderOverview() {
+        const filtered = getFilteredDistricts();
+        el.overviewGrid.innerHTML = "";
+        let loadedCount = 0;
+
+        filtered.forEach((d) => {
+          const cached = state.weatherCache.get(d.id)?.data;
+          const card = document.createElement("div");
+          card.className = `overview-card${d.id === state.selectedDistrictId ? " active" : ""}`;
+
+          if (cached?.current) {
+            loadedCount++;
+            const cur = cached.current;
+            const wmo = getWmoInfo(cur.weather_code, cur.is_day);
+            const rainy = isRainingNow(cur);
+            const slice = extractHourlySlice(cached, 0);
+            const pop = slice[0] ? slice[0].pop : 0;
+
+            card.innerHTML = `
+              <div class="overview-top">
+                <span>${d.city.slice(0, 2)}・${d.name}</span>
+                <span>${wmo.icon}</span>
+              </div>
+              <div class="overview-mid">
+                <span class="overview-temp">${cur.temperature_2m.toFixed(1)}°C</span>
+                <span style="font-size:0.78rem; color:${rainy ? "#93c5fd" : "#6ee7b7"}; font-weight:700;">
+                  ${rainy ? "🌧️ 降雨中" : "無降雨"}
+                </span>
+              </div>
+              <div class="overview-meta">
+                <span>體感 ${cur.apparent_temperature.toFixed(1)}°</span>
+                <span>機率 ${pop}%</span>
+                <span>溼度 ${Math.round(cur.relative_humidity_2m)}%</span>
+              </div>
+            `;
+          } else {
+            card.innerHTML = `
+              <div class="overview-top">
+                <span>${d.city.slice(0, 2)}・${d.name}</span>
+                <span>⏳</span>
+              </div>
+              <div class="overview-mid">
+                <span class="overview-temp loading-pulse">--°C</span>
+              </div>
+              <div class="overview-meta"><span>載入中...</span></div>
+            `;
+          }
+
+          card.addEventListener("click", () => {
+            selectDistrict(d.id);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+          el.overviewGrid.appendChild(card);
+        });
+
+        el.overviewCountBadge.textContent = `顯示 ${filtered.length} 區（已載入 ${loadedCount} 區）`;
+      }
+
+      function renderAll() {
+        const dist = DISTRICTS.find((d) => d.id === state.selectedDistrictId) || DISTRICTS[0];
+        const weatherData = state.weatherCache.get(dist.id)?.data;
+        const hourlySlice = weatherData ? extractHourlySlice(weatherData, state.rangeHours) : [];
+
+        renderControls();
+        renderHero(dist, weatherData, hourlySlice);
+        renderHourlyForecast(hourlySlice);
+        renderOverview();
+      }
+
+      function selectDistrict(id) {
+        state.selectedDistrictId = id;
+        const cached = state.weatherCache.get(id);
+        renderAll();
+        if (!cached || Date.now() - cached.fetchedAt > CACHE_TTL_MS) {
+          loadAllWeather(false);
+        }
+      }
+
+      function updatePresetButtons() {
+        document.querySelectorAll(".preset-btn[data-hours]").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.hours) === state.rangeHours);
+        });
+      }
+
+      // Event listeners
+      document.querySelectorAll(".city-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          state.cityFilter = tab.dataset.city;
+          document.querySelectorAll(".city-tab").forEach((t) => t.classList.toggle("active", t === tab));
+          renderControls();
+          renderOverview();
+        });
+      });
+
+      el.districtSearch.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        renderControls();
+        renderOverview();
+      });
+
+      el.districtSelect.addEventListener("change", (e) => {
+        selectDistrict(e.target.value);
+      });
+
+      document.querySelectorAll(".preset-btn[data-hours]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.rangeHours = Number(btn.dataset.hours);
+          updatePresetButtons();
+          renderAll();
+        });
+      });
+
+      el.hoursSlider.addEventListener("input", (e) => {
+        state.rangeHours = Number(e.target.value);
+        updatePresetButtons();
+        renderAll();
+      });
+
+      document.querySelectorAll(".preset-btn[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.viewMode = btn.dataset.view;
+          document.querySelectorAll(".preset-btn[data-view]").forEach((b) => b.classList.toggle("active", b === btn));
+          renderAll();
+        });
+      });
+
+      el.refreshBtn.addEventListener("click", () => loadAllWeather(true));
+      el.retryBtn.addEventListener("click", () => loadAllWeather(true));
+
+      // Initial render & fetch
+      renderAll();
+      loadAllWeather(true);
+    })();
+  </script>
+</body>
+</html>
