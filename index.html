@@ -52,7 +52,24 @@
   .search-select-group input,.select-input{min-height:42px;border-radius:12px;border:1px solid var(--border);background:rgba(2,6,23,.4);color:var(--text);padding:8px 13px;font-size:.95rem}
   .search-select-group input{flex:1;min-width:170px}
   .search-select-group input::placeholder{color:var(--muted)}
-  .select-input option{color:#0f172a}
+  /* 區域下拉選單：深色底＋亮白字，展開清單也明確指定底色與字色，避免深字落在深色選單上看不清楚 */
+  .select-input{
+    appearance:none;-webkit-appearance:none;cursor:pointer;
+    background-color:#0a1a33;color:#ffffff;font-weight:700;font-size:1rem;
+    border:1px solid rgba(125,211,252,.65);
+    padding-right:38px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%237dd3fc' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;
+  }
+  .select-input:hover{background-color:#10264a;border-color:#7dd3fc}
+  .select-input:focus{background-color:#10264a;border-color:var(--accent)}
+  .select-input option,.select-input optgroup{
+    background-color:#0f2447;color:#ffffff;font-size:1rem;font-weight:600;
+  }
+  .select-input option:checked{
+    background:#38bdf8 linear-gradient(0deg,#38bdf8 0%,#38bdf8 100%);
+    color:#06263a;font-weight:800;
+  }
   .district-pills{display:flex;gap:7px;flex-wrap:wrap;max-height:132px;overflow-y:auto;padding-right:2px}
   .district-pill{min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.05);font-size:.88rem;font-weight:600;color:var(--sub);transition:background .15s,color .15s}
   .district-pill:hover{background:rgba(255,255,255,.13);color:var(--text)}
