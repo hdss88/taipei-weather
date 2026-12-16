@@ -17,7 +17,9 @@
     --radius:18px; --shadow:0 16px 40px rgba(2,6,23,.45);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
+  /* 調整預報小時數時內容高度會變：關閉瀏覽器捲動錨定並保留捲軸槽寬，避免畫面被自動推走或左右晃 */
+  html{scroll-behavior:smooth;scrollbar-gutter:stable;overflow-anchor:none}
+  body,.container,.forecast-section{overflow-anchor:none}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
     background:
@@ -89,7 +91,7 @@
   .status-banner.error{display:flex}
   .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);background:#0f2233;border:1px solid rgba(251,191,36,.55);color:#fef3c7;padding:12px 20px;border-radius:999px;font-weight:700;font-size:.92rem;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  .hero-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+  .hero-grid{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}
   .hero-main{padding:24px;position:relative;overflow:hidden}
   .hero-main::before{content:"";position:absolute;inset:0;background:var(--hero-glow,radial-gradient(520px 260px at 85% 0%,rgba(251,191,36,.20),transparent 65%));pointer-events:none}
   .hero-main>*{position:relative}
@@ -107,25 +109,35 @@
   .condition-text{font-size:1.25rem;font-weight:700}
   .feels-like-inline{color:var(--sub);margin-top:3px}
   .advice{margin-top:10px;font-size:1rem;font-weight:700;color:#bae6fd;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:10px 14px}
+  /* 原始佈局：左下四格一列四格、右側四卡 2×2；字體僅比原始版稍微調大（約 1.15 倍），
+     標籤與數值不換行，字級隨寬度微縮確保「19.8°C ~ 20.4°C」「否（無降雨）」不溢出 */
   .hero-summary-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
-  .hero-summary-bar span{background:rgba(2,6,23,.32);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:.82rem;color:var(--muted)}
-  .hero-summary-bar strong{display:block;color:var(--text);font-size:1rem;margin-top:2px;font-variant-numeric:tabular-nums}
+  .hero-summary-bar span{background:rgba(2,6,23,.32);border:1px solid var(--border);border-radius:12px;padding:11px 12px;font-size:.88rem;font-weight:600;line-height:1.35;color:var(--muted);min-width:0;white-space:nowrap}
+  .hero-summary-bar strong{display:block;color:var(--text);font-size:clamp(.9rem,1.35vw,1.15rem);letter-spacing:-.01em;line-height:1.3;margin-top:3px;font-variant-numeric:tabular-nums;min-height:1.3em;white-space:nowrap}
   .metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .metric-card{padding:18px;display:flex;flex-direction:column;justify-content:center;gap:3px}
-  .metric-label{display:flex;justify-content:space-between;color:var(--muted);font-size:.84rem;font-weight:600}
-  .metric-value{font-size:1.65rem;font-weight:800;font-variant-numeric:tabular-nums}
-  .metric-desc{color:var(--sub);font-size:.84rem}
+  .metric-card{padding:18px;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+  .metric-label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.9rem;line-height:1.35;font-weight:600;white-space:nowrap}
+  .metric-value{font-size:clamp(1.35rem,2vw,1.65rem);line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .metric-desc{color:var(--sub);font-size:.88rem;line-height:1.45;overflow-wrap:break-word}
   .forecast-section,.overview-section{padding:22px}
-  .forecast-header,.overview-header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+  .overview-header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+  /* 預報標題與控制列固定上下兩列：標題／區間起訖文字在 8h 與 48h 長度不同，
+     若與按鈕群同列，文字變寬就會把控制列擠到第二列造成版面跳動；分列後切換任何小時數版面都一致 */
+  .forecast-header{display:flex;flex-direction:column;gap:12px;align-items:stretch;margin-bottom:14px}
   .forecast-header h2,.overview-header h2{font-size:1.28rem}
-  .forecast-header p{color:var(--muted);font-size:.88rem;margin-top:3px}
-  .range-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  .preset-group,.view-toggle{display:flex;gap:5px;background:rgba(2,6,23,.35);border:1px solid var(--border);padding:5px;border-radius:999px;flex-wrap:wrap}
+  .forecast-header p{color:var(--muted);font-size:.88rem;margin-top:3px;min-height:1.55em}
+  /* 小時數文字寬度固定（8h／48h 都一樣寬），標題與滑桿標籤不因位數改變而換行跳動 */
+  #rangeTitleBadge{display:inline-block;width:7.6em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #hoursSliderVal{display:inline-block;width:3.8em;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  .range-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%}
+  .preset-group,.view-toggle{display:flex;gap:5px;background:rgba(2,6,23,.35);border:1px solid var(--border);padding:5px;border-radius:999px;flex-wrap:wrap;max-width:100%}
+  .view-toggle{margin-left:auto}
   .preset-btn{min-height:38px;padding:6px 14px;border-radius:999px;border:none;background:transparent;color:var(--sub);font-weight:700;font-size:.88rem}
   .preset-btn.active{background:var(--accent);color:#06263a}
-  .slider-wrap{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:.9rem;background:rgba(2,6,23,.35);border:1px solid var(--border);border-radius:999px;padding:7px 14px;min-height:48px}
+  .slider-wrap{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:.9rem;background:rgba(2,6,23,.35);border:1px solid var(--border);border-radius:999px;padding:7px 14px;min-height:48px;max-width:100%}
   .slider-wrap input[type=range]{accent-color:var(--accent);width:130px;height:38px}
-  .chart-box{position:relative;overflow-x:auto;background:rgba(2,6,23,.30);border:1px solid var(--border);border-radius:14px;padding:12px 10px 6px}
+  /* 橫向捲軸常駐：8h 圖表不需捲動、24h/48h 需要，若用 auto 捲軸出現時會把下方表格往下推 */
+  .chart-box{position:relative;overflow-x:scroll;scrollbar-gutter:stable;background:rgba(2,6,23,.30);border:1px solid var(--border);border-radius:14px;padding:12px 10px 6px}
   .chart-legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.82rem;color:var(--sub);padding:0 6px 8px}
   .legend-item{display:inline-flex;align-items:center;gap:7px}
   .legend-line{width:22px;height:3px;border-radius:2px;display:inline-block}
@@ -167,9 +179,16 @@
   @keyframes pulse{50%{opacity:.45}}
   .footer-note{color:var(--muted);font-size:.83rem;text-align:center;padding:4px 12px}
   .footer-note a{color:#7dd3fc;display:inline-block;padding:6px 2px}
+  /* 中寬螢幕卡片變窄：標籤略縮，確保仍單行放得下（數值已用 clamp 隨寬度縮放） */
+  @media (max-width:1150px){
+    .metric-label{font-size:.86rem}
+    .hero-summary-bar span{padding:10px 10px;font-size:.84rem}
+  }
   @media (max-width:900px){
     .hero-grid{grid-template-columns:1fr}
-    .hero-summary-bar{grid-template-columns:1fr 1fr}
+    .metric-value{font-size:1.65rem}
+    .metric-label{font-size:.9rem}
+    .hero-summary-bar strong{font-size:1.15rem}
   }
   @media (max-width:640px){
     body{padding:10px 9px calc(36px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -179,11 +198,18 @@
     .search-select-group{justify-content:stretch}
     .select-input{flex:1}
     .district-pills{max-height:118px}
+    /* 手機寬度下左下四格改 2×2、右側四卡維持 2×2，標籤與數值不換行、不溢出 */
+    .hero-summary-bar{grid-template-columns:1fr 1fr;gap:9px}
+    .hero-summary-bar span{padding:10px 11px;font-size:.88rem}
+    .hero-summary-bar strong{font-size:1.08rem}
     .metrics-grid{grid-template-columns:1fr 1fr;gap:11px}
-    .metric-card{padding:14px}
-    .metric-value{font-size:1.3rem}
+    .metric-card{padding:15px}
+    .metric-label{font-size:.84rem}
+    .metric-value{font-size:1.32rem}
+    .metric-desc{font-size:.84rem}
     .overview-grid{grid-template-columns:1fr 1fr}
     .hourly-cards{grid-template-columns:1fr 1fr}
+    .forecast-header p{min-height:3.1em}
     .slider-wrap{width:100%;justify-content:center}
     .slider-wrap input[type=range]{flex:1}
     .table-wrap{border:none;overflow:visible}
@@ -723,7 +749,7 @@
     el.metricHumidity.textContent = Math.round(cur.relative_humidity_2m) + "%";
     el.metricWind.textContent = "風速：" + cur.wind_speed_10m.toFixed(1) + " km/h";
 
-    el.summaryRangeLabel.textContent = "n ~ n+" + state.rangeHours + " 小時（共 " + hourlySlice.length + " 個整點）";
+    el.summaryRangeLabel.textContent = "n ~ n+" + state.rangeHours + " 小時";
     if (hourlySlice.length) {
       var temps = hourlySlice.map(function (x) { return x.temp; });
       var maxPop = Math.max.apply(null, hourlySlice.map(function (x) { return x.pop; }));
@@ -755,12 +781,16 @@
   }
 
   function renderChart(hourlySlice) {
+    el.chartTooltip.style.display = "none";
     if (!hourlySlice.length) { el.svgChartContainer.innerHTML = ""; return; }
     var count = hourlySlice.length;
     var stepW = count <= 14 ? 68 : count <= 26 ? 48 : 34;
     var padL = 42, padR = 42, padT = 24, padB = 42;
-    var width = Math.max(680, padL + padR + (count - 1) * stepW + 30);
+    // 圖表至少填滿容器寬度：切換 8h／48h 時圖表不縮成一小塊貼左，寬度變化平順
+    var availW = el.chartBox.clientWidth ? el.chartBox.clientWidth - 20 : 680;
+    var width = Math.max(availW, padL + padR + (count - 1) * stepW + 30);
     var height = 230, plotW = width - padL - padR, plotH = height - padT - padB;
+    var spacing = count > 1 ? plotW / (count - 1) : stepW;
     var allTemps = [];
     hourlySlice.forEach(function (d) { allTemps.push(d.temp, d.apparent); });
     var minTemp = Math.floor(Math.min.apply(null, allTemps) - 2);
@@ -783,8 +813,8 @@
     });
 
     var barsSvg = "", labelsSvg = "", dotsSvg = "", hitSvg = "";
-    var barW = Math.min(22, Math.max(8, stepW * 0.44));
-    var labelStep = count > 36 ? 6 : count > 28 ? 4 : count > 16 ? 2 : 1;
+    var barW = Math.min(22, Math.max(8, spacing * 0.44));
+    var labelStep = spacing < 30 ? 4 : spacing < 46 ? 2 : 1;
     hourlySlice.forEach(function (d, i) {
       var cx = xAt(i), barH = (d.pop / 100) * plotH;
       barsSvg += '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + (padT + plotH - barH).toFixed(1) +
@@ -798,8 +828,8 @@
           labelsSvg += '<text x="' + cx.toFixed(1) + '" y="' + (height - 4) + '" text-anchor="middle" fill="#7dd3fc" font-size="10">' + d.label.dayLabel + '</text>';
         }
       }
-      hitSvg += '<rect class="chart-hit" data-idx="' + i + '" x="' + (cx - stepW / 2).toFixed(1) + '" y="' + padT +
-        '" width="' + stepW + '" height="' + plotH + '" fill="transparent" style="cursor:crosshair" />';
+      hitSvg += '<rect class="chart-hit" data-idx="' + i + '" x="' + (cx - spacing / 2).toFixed(1) + '" y="' + padT +
+        '" width="' + spacing.toFixed(1) + '" height="' + plotH + '" fill="transparent" style="cursor:crosshair" />';
     });
 
     el.svgChartContainer.innerHTML =
@@ -809,6 +839,8 @@
       '<polyline fill="none" stroke="#fb923c" stroke-width="2" stroke-dasharray="5 4" points="' + appPoints + '" />' +
       '<polyline fill="none" stroke="#38bdf8" stroke-width="2.6" points="' + tempPoints + '" />' +
       dotsSvg + labelsSvg + hitSvg + "</svg>";
+    // 小時數改變後圖表回到最左（現在），不留在舊的橫向捲動位置看空白
+    el.chartBox.scrollLeft = 0;
 
     var hits = el.svgChartContainer.querySelectorAll(".chart-hit");
     hits.forEach(function (hit) {
@@ -978,11 +1010,33 @@
       btn.classList.toggle("active", btn.getAttribute("data-view") === state.viewMode);
     });
   }
+  // 調整小時數／檢視模式時只重繪預報區與上方摘要，不重建區域標籤、下拉選單與總覽，
+  // 並把預報標題列鎖在原本的畫面位置，表格變長變短都不會把畫面推走
+  var forecastHeader = document.querySelector(".forecast-header");
+  function renderForecastOnly() {
+    var dist = findDistrict(state.selectedDistrictId) || DISTRICTS[0];
+    var entry = state.weatherCache.get(dist.id);
+    var weatherData = entry && entry.data;
+    var hourlySlice = weatherData ? extractHourlySlice(weatherData, state.rangeHours) : [];
+    var anchorTop = forecastHeader ? forecastHeader.getBoundingClientRect().top : null;
+    renderHero(dist, weatherData, hourlySlice);
+    renderHourlyForecast(hourlySlice);
+    if (anchorTop !== null) {
+      var delta = forecastHeader.getBoundingClientRect().top - anchorTop;
+      if (delta) {
+        var root = document.documentElement;
+        var prevBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
+        window.scrollTo(0, window.scrollY + delta);
+        root.style.scrollBehavior = prevBehavior;
+      }
+    }
+  }
   function setRangeHours(hours) {
     state.rangeHours = Math.max(1, Math.min(48, hours));
     lsSet(LS_RANGE, String(state.rangeHours));
     updatePresetButtons();
-    renderAll();
+    renderForecastOnly();
   }
 
   // 預設區域設定 / 清除
@@ -1033,15 +1087,28 @@
   });
   el.districtSelect.addEventListener("change", function (e) { selectDistrict(e.target.value); });
   document.querySelectorAll(".preset-btn[data-hours]").forEach(function (btn) {
-    btn.addEventListener("click", function () { setRangeHours(Number(btn.getAttribute("data-hours"))); });
+    btn.addEventListener("click", function () {
+      if (sliderRaf) { cancelAnimationFrame(sliderRaf); sliderRaf = null; pendingHours = null; }
+      setRangeHours(Number(btn.getAttribute("data-hours")));
+    });
   });
-  el.hoursSlider.addEventListener("input", function (e) { setRangeHours(Number(e.target.value)); });
+  // 滑桿拖曳時每格都觸發 input：標籤即時更新，重繪合併到每個畫面幀一次，避免連續重繪造成跳動
+  var sliderRaf = null, pendingHours = null;
+  el.hoursSlider.addEventListener("input", function (e) {
+    pendingHours = Number(e.target.value);
+    el.hoursSliderVal.textContent = pendingHours + " 小時";
+    if (sliderRaf) return;
+    sliderRaf = requestAnimationFrame(function () {
+      sliderRaf = null;
+      if (pendingHours !== null) setRangeHours(pendingHours);
+    });
+  });
   document.querySelectorAll(".preset-btn[data-view]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       state.viewMode = btn.getAttribute("data-view");
       lsSet(LS_VIEW, state.viewMode);
       updatePresetButtons();
-      renderAll();
+      renderForecastOnly();
     });
   });
   el.refreshBtn.addEventListener("click", function () { loadAllWeather(true); });
