@@ -289,7 +289,7 @@
       </div>
       <div class="advice" id="adviceBar">☂️ 出門建議載入中...</div>
       <div class="hero-summary-bar">
-        <span>未來區間<strong id="summaryRangeLabel">n ~ n+48 小時</strong></span>
+        <span>未來區間<strong id="summaryRangeLabel">n+48</strong></span>
         <span>溫度範圍<strong id="summaryTempRange">--</strong></span>
         <span>最高降雨機率<strong id="summaryMaxPop">--</strong></span>
         <span>預計有雨時段<strong id="summaryRainHours">--</strong></span>
@@ -749,7 +749,7 @@
     el.metricHumidity.textContent = Math.round(cur.relative_humidity_2m) + "%";
     el.metricWind.textContent = "風速：" + cur.wind_speed_10m.toFixed(1) + " km/h";
 
-    el.summaryRangeLabel.textContent = "n ~ n+" + state.rangeHours + " 小時";
+    el.summaryRangeLabel.textContent = "n+" + state.rangeHours;
     if (hourlySlice.length) {
       var temps = hourlySlice.map(function (x) { return x.temp; });
       var maxPop = Math.max.apply(null, hourlySlice.map(function (x) { return x.pop; }));
