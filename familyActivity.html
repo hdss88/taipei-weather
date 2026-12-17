@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>親子活動儀表板｜台北・新北・桃園・基隆・台南</title>
+<title>親子活動儀表板｜台北・新北・桃園・基隆・台南・宜蘭</title>
 <style>
 :root{
   --bg:#f4f7f5; --card:#ffffff; --ink:#17352e; --muted:#5c726b; --line:#dce7e1;
   --teal:#0e6e5c; --teal-soft:#e2f0ea; --coral:#e4572e; --coral-soft:#fdeee7;
   --amber:#b97a0c; --amber-soft:#fbf0d9; --sky:#1d6fb8; --sky-soft:#e4f0fa;
   --plum:#7a4a9e; --plum-soft:#f1e9f7; --rose:#b03060; --rose-soft:#fbe9f0;
+  --indigo:#3f4fb0; --indigo-soft:#e6e9f8;
   --shadow:0 2px 10px rgba(23,53,46,.07);
   --free-bg:#1c7a3d; --free-ink:#ffffff;
 }
@@ -20,6 +21,7 @@
   --teal:#4cc2a6;--teal-soft:#1d332c;--coral:#ff8a5f;--coral-soft:#3a261c;
   --amber:#e5b45c;--amber-soft:#38301c;--sky:#6db3e8;--sky-soft:#1d2f3f;
   --plum:#c39ae0;--plum-soft:#2e2438;--rose:#f2a0bd;--rose-soft:#3a2430;--shadow:none;
+  --indigo:#a3aef2;--indigo-soft:#262c4a;
   --free-bg:#2f9e57;--free-ink:#ffffff;}
 }
 *{box-sizing:border-box}
@@ -71,6 +73,7 @@ h2{font-size:20px;margin:28px 0 4px}
 .tag.city-taoyuan{background:var(--amber-soft);color:var(--amber)}
 .tag.city-keelung{background:var(--plum-soft);color:var(--plum)}
 .tag.city-tainan{background:var(--rose-soft);color:var(--rose)}
+.tag.city-yilan{background:var(--indigo-soft);color:var(--indigo)}
 .tag.cat{background:var(--coral-soft);color:var(--coral)}
 .tag.live{background:var(--coral);color:#fff}
 .tag.free{background:var(--free-bg);color:var(--free-ink)}
@@ -99,7 +102,7 @@ footer a{color:var(--teal)}
 <div class="wrap">
   <header class="hero">
     <h1>親子活動儀表板</h1>
-    <p>台北・新北・桃園・基隆・台南，近一個月適合親子同遊的活動。每次開啟頁面自動抓最新資料，點活動卡片即可前往官網。</p>
+    <p>台北・新北・桃園・基隆・台南・宜蘭，近一個月適合親子同遊的活動。每次開啟頁面自動抓最新資料，點活動卡片即可前往官網。</p>
     <span class="range" id="rangeLabel">載入中…</span>
   </header>
 
@@ -146,7 +149,8 @@ var CITIES = [
   {key:"newtaipei", label:"新北", match:["新北市"]},
   {key:"taoyuan", label:"桃園", match:["桃園市"]},
   {key:"keelung", label:"基隆", match:["基隆市"]},
-  {key:"tainan", label:"台南", match:["台南市","臺南市"]}
+  {key:"tainan", label:"台南", match:["台南市","臺南市"]},
+  {key:"yilan", label:"宜蘭", match:["宜蘭縣"]}
 ];
 var CAT_LABEL = {"4":"親子","6":"展覽"};
 
@@ -184,7 +188,15 @@ var FEATURED = [
    place:"奇美博物館戶外園區及館內空間（臺南市仁德區文華路二段66號）",
    price:"預售票 300 元、現場票 350 元；12 歲以下免費換票", free:false,
    desc:"異國聖誕市集、音樂舞蹈演出與戶外星光電影，市集與節目 14:00–22:00；12/19–12/20 為第二週場次。",
-   url:"https://www.chimeimuseum.org/event/6ad5dd0ae827d"}
+   url:"https://www.chimeimuseum.org/event/6ad5dd0ae827d"},
+  {title:"2026 蘭陽歡樂迎耶誕", city:"yilan", start:"2026-12-02", end:"2027-02-21",
+   place:"宜蘭縣議會紅磚道暨宜蘭縣議會門口（宜蘭縣宜蘭市）", price:"免費參觀", free:true,
+   desc:"12 公尺纏花耶誕樹、8 公尺歌仔戲聖誕老人與耶誕列車環遊蘭陽，每日 17:00–22:00 亮燈，整點有音樂燈光秀。",
+   url:"https://www.e-land.gov.tw/News_Content.aspx?n=2720&s=413171"},
+  {title:"2026 冬戀蘭陽溫泉季燈飾", city:"yilan", start:"2026-12-02", end:"2027-02-21",
+   place:"礁溪湯圍溝溫泉公園（宜蘭縣礁溪鄉）", price:"免費參觀", free:true,
+   desc:"以「蘭陽四季・四季映湯」為主題的夜間光影裝置，5.5 公尺泡湯巨人與四季山海燈景，每日 17:00–23:00 亮燈。",
+   url:"https://www.e-land.gov.tw/News_Content.aspx?n=2720&s=412637"}
 ];
 
 var state = {city:"all", query:"", freeOnly:false, events:[], loaded:false};
@@ -386,7 +398,7 @@ function load(){
     var now = new Date();
     status.textContent = "已更新：" + now.getFullYear() + "/" + (now.getMonth()+1) + "/" + now.getDate() +
       " " + String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0") +
-      "，共 " + merged.length + " 場活動（台北・新北・桃園・基隆・台南，近一個月）。" +
+      "，共 " + merged.length + " 場活動（台北・新北・桃園・基隆・台南・宜蘭，近一個月）。" +
       (ok.length<2 ? "（其中一類資料抓取失敗，顯示另一類）" : "");
     renderPills(); render();
   });
