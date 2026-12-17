@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>親子活動儀表板｜台北・新北・桃園・基隆</title>
+<style>
+:root{
+  --bg:#f4f7f5; --card:#ffffff; --ink:#17352e; --muted:#5c726b; --line:#dce7e1;
+  --teal:#0e6e5c; --teal-soft:#e2f0ea; --coral:#e4572e; --coral-soft:#fdeee7;
+  --amber:#b97a0c; --amber-soft:#fbf0d9; --sky:#1d6fb8; --sky-soft:#e4f0fa;
+  --plum:#7a4a9e; --plum-soft:#f1e9f7; --shadow:0 2px 10px rgba(23,53,46,.07);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#101714;--card:#1a2320;--ink:#e8f1ed;--muted:#9db4ab;--line:#2c3a35;
+  --teal:#4cc2a6;--teal-soft:#1d332c;--coral:#ff8a5f;--coral-soft:#3a261c;
+  --amber:#e5b45c;--amber-soft:#38301c;--sky:#6db3e8;--sky-soft:#1d2f3f;
+  --plum:#c39ae0;--plum-soft:#2e2438;--shadow:none;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button{min-height:40px;font:inherit;cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+header.hero{background:var(--teal);color:#fff;border-radius:20px;padding:26px 24px 22px;position:relative;overflow:hidden}
+@media (prefers-color-scheme:dark){header.hero{background:#17473c}}
+header.hero::after{content:"";position:absolute;right:-50px;top:-70px;width:230px;height:230px;border-radius:50%;
+  background:rgba(255,255,255,.10);box-shadow:-90px 90px 0 -30px rgba(255,255,255,.08)}
+h1{margin:0 0 6px;font-size:clamp(24px,5vw,34px);letter-spacing:.02em;position:relative;z-index:1}
+.hero p{margin:0;opacity:.92;font-size:15px;line-height:1.6;position:relative;z-index:1;max-width:640px}
+.hero .range{display:inline-block;margin-top:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+  padding:6px 12px;border-radius:999px;font-size:14px;position:relative;z-index:1}
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
+  padding:8px 16px;font-size:15px;font-weight:600}
+.pill .n{font-weight:400;color:var(--muted);font-size:13px;margin-left:4px}
+.pill[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.pill[aria-pressed="true"] .n{color:rgba(255,255,255,.8)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.act{border:1.5px solid var(--teal);color:var(--teal);background:var(--card);border-radius:12px;
+  padding:8px 16px;font-weight:700;font-size:15px}
+.act.primary{background:var(--coral);border-color:var(--coral);color:#fff}
+.act:disabled{opacity:.55;cursor:wait}
+.search{flex:1 1 200px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 14px;
+  font:inherit;font-size:15px;background:var(--card);color:var(--ink)}
+.status{margin:6px 2px 0;color:var(--muted);font-size:14px;line-height:1.6}
+.status.err{color:var(--coral);font-weight:600}
+h2{font-size:20px;margin:28px 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+  overflow:hidden;display:flex;flex-direction:column;position:relative}
+.card img{width:100%;height:150px;object-fit:cover;display:block;background:var(--teal-soft)}
+.card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:7px;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+.tag.city-taipei{background:var(--sky-soft);color:var(--sky)}
+.tag.city-newtaipei{background:var(--teal-soft);color:var(--teal)}
+.tag.city-taoyuan{background:var(--amber-soft);color:var(--amber)}
+.tag.city-keelung{background:var(--plum-soft);color:var(--plum)}
+.tag.cat{background:var(--coral-soft);color:var(--coral)}
+.tag.live{background:var(--coral);color:#fff}
+.card h3{margin:0;font-size:17px;line-height:1.45}
+.meta{font-size:14px;color:var(--muted);line-height:1.65}
+.meta b{color:var(--ink);font-weight:600}
+.desc{font-size:14px;color:var(--muted);line-height:1.65;margin:0;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.go{margin-top:auto;padding-top:8px;font-weight:700;color:var(--teal);font-size:15px;text-decoration:none}
+.go::after{content:"";position:absolute;inset:0}
+.card:hover{border-color:var(--teal)}
+.nolink{margin-top:auto;padding-top:8px;color:var(--muted);font-size:14px}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:28px 20px;
+  text-align:center;color:var(--muted);line-height:1.7}
+.skel{height:180px;border-radius:16px;background:var(--card);border:1px solid var(--line);
+  animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+footer{margin-top:36px;color:var(--muted);font-size:13.5px;line-height:1.8;border-top:1px solid var(--line);padding-top:16px}
+footer a{color:var(--teal)}
+.howto{background:var(--teal-soft);border-radius:16px;padding:16px 18px;margin-top:18px;font-size:14.5px;line-height:1.8}
+.howto b{color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>親子活動儀表板</h1>
+    <p>台北・新北・桃園・基隆，近一個月適合親子同遊的活動。每次開啟頁面自動抓最新資料，點活動卡片即可前往官網。</p>
+    <span class="range" id="rangeLabel">載入中…</span>
+  </header>
+
+  <div class="toolbar">
+    <div class="pills" id="pills" role="group" aria-label="縣市篩選"></div>
+    <div class="actions">
+      <input class="search" id="search" type="search" placeholder="搜尋活動名稱或地點…" aria-label="搜尋活動">
+      <button class="act" id="refreshBtn" type="button">↻ 重新整理</button>
+      <button class="act primary" id="downloadBtn" type="button">⬇ 下載 familyActivity.html</button>
+    </div>
+    <p class="status" id="status" role="status">正在向文化部 iCulture 抓取最新活動…</p>
+  </div>
+
+  <section id="featuredSection">
+    <h2>季節精選</h2>
+    <p class="sub">節慶型活動（耶誕城、市集等）不一定收錄在文化部資料中，這裡另外整理，連結皆為活動官網或主辦單位官網。</p>
+    <div class="grid" id="featuredGrid"></div>
+  </section>
+
+  <section>
+    <h2>文化部 iCulture 活動</h2>
+    <p class="sub">親子類＋展覽類活動，依日期排序；「進行中」表示今天就能去。</p>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden></div>
+  </section>
+
+  <div class="howto">
+    <b>放到 GitHub Pages 的方法：</b>按上方「⬇ 下載 familyActivity.html」存檔後，把檔案上傳到你的 GitHub repo（例如 <code>hdss88.github.io</code>），之後每次開啟該網頁，頁面都會即時向文化部抓最新活動，不需要再手動更新檔案。
+  </div>
+
+  <footer>
+    資料來源：文化部 iCulture 文化資料開放服務（親子類、展覽類），開啟頁面時即時抓取；季節精選為人工整理並連至官網。<br>
+    活動時間、地點、票價可能異動，出發前請以各活動官網公告為準。
+  </footer>
+</div>
+
+<script>
+"use strict";
+var API = "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=";
+var CITIES = [
+  {key:"all", label:"全部", match:[]},
+  {key:"taipei", label:"台北", match:["台北市","臺北市"]},
+  {key:"newtaipei", label:"新北", match:["新北市"]},
+  {key:"taoyuan", label:"桃園", match:["桃園市"]},
+  {key:"keelung", label:"基隆", match:["基隆市"]}
+];
+var CAT_LABEL = {"4":"親子","6":"展覽"};
+
+/* 季節精選（備援）：連結經查證為活動官網；華泰為主辦單位官網活動列表 */
+var FEATURED = [
+  {title:"2026 新北歡樂耶誕城", city:"newtaipei", start:"2026-11-13", end:"2026-12-27",
+   place:"新北市市民廣場・板橋車站站前廣場・萬坪公園（新北市板橋區）", price:"免費參觀",
+   desc:"全台最盛大的耶誕燈區，今年攜手卡娜赫拉的小動物，四大燈區、遊樂設施與飄雪秀。",
+   url:"https://christmasland.ntpc.gov.tw/"},
+  {title:"桃園德國聖誕市集", city:"taoyuan", start:"2026-12-18", end:"2026-12-20",
+   place:"桃園藝文廣場（桃園市桃園區中正路1188號）", price:"免費入場，市集消費另計",
+   desc:"德國經濟辦事處主辦，73 個攤位集結德國美食、傳統工藝與在地商家，每日 11:00 起。",
+   url:"https://taiwan.ahk.de/tw/news-2026/german-artisan-to-showcase-traditional-craftsmanship-as-over-200-booths-bring-festive-cheer-to-three-cities"},
+  {title:"2026 繽紛耶誕玩台北", city:"taipei", start:"2026-12-04", end:"2027-01-03",
+   place:"台北市 17 大百貨體系、80 處以上耶誕燈飾（臺北市）", price:"免費參觀",
+   desc:"以「尋光夢境」為主題串聯全市燈飾與 40 場以上展演，加入 LINE 官方帳號賞燈集章可抽好禮。",
+   url:"https://www.taipeixmas2026.com/"},
+  {title:"2026 華山聖誕村：好事再發生", city:"taipei", start:"2026-11-28", end:"2027-01-03",
+   place:"華山1914文化創意產業園區（台北市中正區八德路一段1號）", price:"園區公共空間免費，個別活動另計",
+   desc:"百年酒廠舊酒瓶打造的酒瓶聖誕樹，12/24–12/27 另有愛手創聖誕市集。",
+   url:"https://www.huashan1914.com/news/2026%E8%8F%AF%E5%B1%B1%E8%81%96%E8%AA%95%E6%9D%91"},
+  {title:"華泰名品城聖誕村 Christmas Wonderland", city:"taoyuan", start:"2026-11-19", end:"2027-01-03",
+   place:"GLORIA OUTLETS 華泰名品城（桃園市中壢區春德路189號）", price:"免費參觀",
+   desc:"復古馬戲主題、20 公尺穿越耶誕樹、36 攤耶誕市集與每日飄雪燈音秀。（連結為主辦單位官網活動列表）",
+   url:"https://www.gloriaoutlets.com/chi/news_list/"},
+  {title:"愛在基隆・聖誕奇遇 LOVE CHRISTMAS", city:"keelung", start:"2026-12-06", end:"2027-01-10",
+   place:"基隆海洋廣場（基隆市仁愛區忠一路港邊）", price:"免費參觀",
+   desc:"17 公尺高沉浸式聖誕樹，外側冬日雪花、內部春日花園，每日 17:30–23:00 亮燈。",
+   url:"https://klctb.klcg.gov.tw/News_Content.aspx?n=7488&s=19282"}
+];
+
+var state = {city:"all", query:"", events:[], loaded:false};
+
+function today0(){ var d=new Date(); d.setHours(0,0,0,0); return d; }
+function parseDate(s){
+  if(!s) return null;
+  var m = String(s).match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if(!m) return null;
+  return new Date(+m[1], +m[2]-1, +m[3]);
+}
+function fmt(d){
+  var w = "日一二三四五六"[d.getDay()];
+  return (d.getMonth()+1) + "/" + d.getDate() + "（" + w + "）";
+}
+function fmtRange(s,e){
+  if(!s && !e) return "日期請見官網";
+  if(s && e && s.getTime()!==e.getTime()) return fmt(s) + " – " + fmt(e);
+  return fmt(s||e);
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function cleanText(s, max){
+  var t = String(s==null?"":s).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+  if(max && t.length>max) t = t.slice(0,max) + "…";
+  return t;
+}
+function cityOf(text){
+  for(var i=1;i<CITIES.length;i++){
+    for(var j=0;j<CITIES[i].match.length;j++){
+      if(text.indexOf(CITIES[i].match[j])!==-1) return CITIES[i].key;
+    }
+  }
+  return null;
+}
+function cityLabel(key){
+  for(var i=0;i<CITIES.length;i++) if(CITIES[i].key===key) return CITIES[i].label;
+  return "";
+}
+
+function cardHTML(ev){
+  var t = today0();
+  var live = ev.start && ev.end && ev.start<=t && t<=ev.end;
+  var tags = '<span class="tag city-'+ev.city+'">'+cityLabel(ev.city)+'</span>';
+  if(ev.cat) tags += '<span class="tag cat">'+esc(ev.cat)+'</span>';
+  if(live) tags += '<span class="tag live">進行中</span>';
+  var img = ev.image ? '<img src="'+esc(ev.image)+'" alt="" loading="lazy" onerror="this.remove()">' : "";
+  var meta = '<div class="meta">📅 <b>'+fmtRange(ev.start,ev.end)+'</b>';
+  if(ev.place) meta += '<br>📍 '+esc(ev.place);
+  if(ev.price) meta += '<br>🎫 '+esc(cleanText(ev.price,80));
+  meta += '</div>';
+  var desc = ev.desc ? '<p class="desc">'+esc(cleanText(ev.desc,140))+'</p>' : "";
+  var go = ev.url
+    ? '<a class="go" href="'+esc(ev.url)+'" target="_blank" rel="noopener">前往官網 ↗</a>'
+    : '<span class="nolink">（資料未附官網連結）</span>';
+  return '<article class="card">'+img+'<div class="body"><div class="tags">'+tags+'</div>'+
+    '<h3>'+esc(ev.title)+'</h3>'+meta+desc+go+'</div></article>';
+}
+
+function renderPills(){
+  var t = today0(), horizon = new Date(t); horizon.setDate(horizon.getDate()+31);
+  var feat = FEATURED.filter(function(f){
+    return parseDate(f.end)>=t && parseDate(f.start)<=horizon; });
+  var counts = {all:state.events.length + feat.length};
+  state.events.forEach(function(e){ counts[e.city]=(counts[e.city]||0)+1; });
+  feat.forEach(function(f){ counts[f.city]=(counts[f.city]||0)+1; });
+  document.getElementById("pills").innerHTML = CITIES.map(function(c){
+    var n = state.loaded ? '<span class="n">'+(counts[c.key]||0)+'</span>' : "";
+    return '<button type="button" class="pill" data-city="'+c.key+'" aria-pressed="'+
+      (state.city===c.key)+'">'+c.label+n+'</button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".pill"),function(b){
+    b.addEventListener("click",function(){ state.city=b.dataset.city; renderPills(); render(); });
+  });
+}
+
+function matchFilter(ev){
+  if(state.city!=="all" && ev.city!==state.city) return false;
+  if(state.query){
+    var hay = (ev.title+" "+(ev.place||"")).toLowerCase();
+    if(hay.indexOf(state.query.toLowerCase())===-1) return false;
+  }
+  return true;
+}
+
+function render(){
+  var t = today0(), horizon = new Date(t); horizon.setDate(horizon.getDate()+31);
+  var feat = FEATURED.map(function(f){
+    return {title:f.title, city:f.city, cat:"精選", start:parseDate(f.start), end:parseDate(f.end),
+      place:f.place, price:f.price, desc:f.desc, url:f.url, image:""};
+  }).filter(function(f){ return f.end>=t && f.start<=horizon && matchFilter(f); })
+    .sort(function(a,b){ return a.end-b.end; });
+  document.getElementById("featuredGrid").innerHTML = feat.map(cardHTML).join("");
+  document.getElementById("featuredSection").style.display = feat.length ? "" : "none";
+
+  var list = state.events.filter(matchFilter);
+  document.getElementById("grid").innerHTML = list.map(cardHTML).join("");
+  var empty = document.getElementById("empty");
+  if(state.loaded && !list.length){
+    empty.hidden = false;
+    empty.innerHTML = "這個篩選下目前沒有符合的活動。<br>換個縣市或清除搜尋字詞再看看，或按「↻ 重新整理」重新抓取。";
+  } else empty.hidden = true;
+}
+
+function normalize(raw, catKey){
+  var t = today0(), horizon = new Date(t); horizon.setDate(horizon.getDate()+31);
+  var out = [];
+  (raw||[]).forEach(function(r){
+    var start = parseDate(r.startDate), end = parseDate(r.endDate) || start;
+    if(!start || !end) return;
+    if(end < t || start > horizon) return;
+    var infos = Array.isArray(r.showInfo) ? r.showInfo : [];
+    var city = null, place = "", price = "";
+    for(var i=0;i<infos.length;i++){
+      var loc = (infos[i].location||"") + " " + (infos[i].locationName||"");
+      var c = cityOf(loc);
+      if(c){ city=c; place=(infos[i].locationName||"") + (infos[i].location ? "（"+infos[i].location+"）" : "");
+             price = infos[i].price||""; break; }
+    }
+    if(!city) return;
+    var url = r.sourceWebPromote || r.webSales || "";
+    if(url && !/^https?:\/\//i.test(url)) url = "";
+    out.push({uid:r.UID||r.title, title:r.title||"（未命名活動）", city:city,
+      cat:CAT_LABEL[catKey]||"", start:start, end:end, place:place, price:price,
+      desc:r.descriptionFilterHtml||"", image:r.imageUrl||"", url:url});
+  });
+  return out;
+}
+
+function load(){
+  var status = document.getElementById("status");
+  var btn = document.getElementById("refreshBtn");
+  btn.disabled = true;
+  status.className = "status";
+  status.textContent = "正在向文化部 iCulture 抓取最新活動…";
+  if(!state.loaded){
+    document.getElementById("grid").innerHTML =
+      '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  }
+  var jobs = ["4","6"].map(function(cat){
+    return fetch(API+cat, {cache:"no-store"}).then(function(res){
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      return res.json();
+    }).then(function(json){ return normalize(json, cat); });
+  });
+  Promise.allSettled(jobs).then(function(results){
+    btn.disabled = false;
+    var ok = results.filter(function(r){ return r.status==="fulfilled"; });
+    if(!ok.length){
+      state.loaded = true; state.events = [];
+      status.className = "status err";
+      status.textContent = "⚠ 目前抓不到文化部資料（可能是網路或資料源暫時異常），先顯示下方季節精選；請按「↻ 重新整理」重試。";
+      renderPills(); render();
+      return;
+    }
+    var seen = {}, merged = [];
+    ok.forEach(function(r){ r.value.forEach(function(e){
+      if(!seen[e.uid]){ seen[e.uid]=1; merged.push(e); }
+    });});
+    var t = today0();
+    merged.sort(function(a,b){
+      var ka = Math.max(a.start, t), kb = Math.max(b.start, t);
+      return ka-kb || a.end-b.end;
+    });
+    state.events = merged; state.loaded = true;
+    var now = new Date();
+    status.textContent = "已更新：" + now.getFullYear() + "/" + (now.getMonth()+1) + "/" + now.getDate() +
+      " " + String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0") +
+      "，共 " + merged.length + " 場活動（台北・新北・桃園・基隆，近一個月）。" +
+      (ok.length<2 ? "（其中一類資料抓取失敗，顯示另一類）" : "");
+    renderPills(); render();
+  });
+}
+
+document.getElementById("refreshBtn").addEventListener("click", load);
+document.getElementById("search").addEventListener("input", function(e){
+  state.query = e.target.value.trim(); render();
+});
+document.getElementById("downloadBtn").addEventListener("click", function(){
+  var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  var blob = new Blob([html], {type:"text/html;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "familyActivity.html";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+});
+
+(function init(){
+  var t = today0(), horizon = new Date(t); horizon.setDate(horizon.getDate()+31);
+  document.getElementById("rangeLabel").textContent =
+    "活動期間：" + t.getFullYear() + "/" + fmt(t) + " – " + horizon.getFullYear() + "/" + fmt(horizon);
+  renderPills(); render(); load();
+})();
+</script>
+</body>
+</html>
