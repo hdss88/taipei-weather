@@ -12,12 +12,14 @@
   --teal:#0e6e5c; --teal-soft:#e2f0ea; --coral:#e4572e; --coral-soft:#fdeee7;
   --amber:#b97a0c; --amber-soft:#fbf0d9; --sky:#1d6fb8; --sky-soft:#e4f0fa;
   --plum:#7a4a9e; --plum-soft:#f1e9f7; --shadow:0 2px 10px rgba(23,53,46,.07);
+  --free-bg:#1c7a3d; --free-ink:#ffffff;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#101714;--card:#1a2320;--ink:#e8f1ed;--muted:#9db4ab;--line:#2c3a35;
   --teal:#4cc2a6;--teal-soft:#1d332c;--coral:#ff8a5f;--coral-soft:#3a261c;
   --amber:#e5b45c;--amber-soft:#38301c;--sky:#6db3e8;--sky-soft:#1d2f3f;
-  --plum:#c39ae0;--plum-soft:#2e2438;--shadow:none;}
+  --plum:#c39ae0;--plum-soft:#2e2438;--shadow:none;
+  --free-bg:#2f9e57;--free-ink:#ffffff;}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
@@ -40,6 +42,10 @@ h1{margin:0 0 6px;font-size:clamp(24px,5vw,34px);letter-spacing:.02em;position:r
 .pill .n{font-weight:400;color:var(--muted);font-size:13px;margin-left:4px}
 .pill[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 .pill[aria-pressed="true"] .n{color:rgba(255,255,255,.8)}
+.pill.free-toggle{border-color:var(--free-bg);color:var(--free-bg)}
+.pill.free-toggle[aria-pressed="true"]{background:var(--free-bg);border-color:var(--free-bg);color:var(--free-ink)}
+.pills .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 2px}
+@media (max-width:640px){.pills .sep{display:none}}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .act{border:1.5px solid var(--teal);color:var(--teal);background:var(--card);border-radius:12px;
   padding:8px 16px;font-weight:700;font-size:15px}
@@ -65,6 +71,7 @@ h2{font-size:20px;margin:28px 0 4px}
 .tag.city-keelung{background:var(--plum-soft);color:var(--plum)}
 .tag.cat{background:var(--coral-soft);color:var(--coral)}
 .tag.live{background:var(--coral);color:#fff}
+.tag.free{background:var(--free-bg);color:var(--free-ink)}
 .card h3{margin:0;font-size:17px;line-height:1.45}
 .meta{font-size:14px;color:var(--muted);line-height:1.65}
 .meta b{color:var(--ink);font-weight:600}
@@ -95,7 +102,7 @@ footer a{color:var(--teal)}
   </header>
 
   <div class="toolbar">
-    <div class="pills" id="pills" role="group" aria-label="縣市篩選"></div>
+    <div class="pills" id="pills" role="group" aria-label="縣市與免費篩選"></div>
     <div class="actions">
       <input class="search" id="search" type="search" placeholder="搜尋活動名稱或地點…" aria-label="搜尋活動">
       <button class="act" id="refreshBtn" type="button">↻ 重新整理</button>
@@ -112,7 +119,7 @@ footer a{color:var(--teal)}
 
   <section>
     <h2>文化部 iCulture 活動</h2>
-    <p class="sub">親子類＋展覽類活動，依日期排序；「進行中」表示今天就能去。</p>
+    <p class="sub">親子類＋展覽類活動，依日期排序；「進行中」表示今天就能去，按上方「免費」只看免費活動（可與縣市疊加）。</p>
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" hidden></div>
   </section>
@@ -123,6 +130,7 @@ footer a{color:var(--teal)}
 
   <footer>
     資料來源：文化部 iCulture 文化資料開放服務（親子類、展覽類），開啟頁面時即時抓取；季節精選為人工整理並連至官網。<br>
+    「免費」依文化部資料判定：票價標示免費／0 元，或未售票的活動；有售票但票價未標示者不列入免費篩選，卡片會標「票價未標示」。<br>
     活動時間、地點、票價可能異動，出發前請以各活動官網公告為準。
   </footer>
 </div>
@@ -142,32 +150,32 @@ var CAT_LABEL = {"4":"親子","6":"展覽"};
 /* 季節精選（備援）：連結經查證為活動官網；華泰為主辦單位官網活動列表 */
 var FEATURED = [
   {title:"2026 新北歡樂耶誕城", city:"newtaipei", start:"2026-11-13", end:"2026-12-27",
-   place:"新北市市民廣場・板橋車站站前廣場・萬坪公園（新北市板橋區）", price:"免費參觀",
+   place:"新北市市民廣場・板橋車站站前廣場・萬坪公園（新北市板橋區）", price:"免費參觀", free:true,
    desc:"全台最盛大的耶誕燈區，今年攜手卡娜赫拉的小動物，四大燈區、遊樂設施與飄雪秀。",
    url:"https://christmasland.ntpc.gov.tw/"},
   {title:"桃園德國聖誕市集", city:"taoyuan", start:"2026-12-18", end:"2026-12-20",
-   place:"桃園藝文廣場（桃園市桃園區中正路1188號）", price:"免費入場，市集消費另計",
+   place:"桃園藝文廣場（桃園市桃園區中正路1188號）", price:"免費入場，市集消費另計", free:true,
    desc:"德國經濟辦事處主辦，73 個攤位集結德國美食、傳統工藝與在地商家，每日 11:00 起。",
    url:"https://taiwan.ahk.de/tw/news-2026/german-artisan-to-showcase-traditional-craftsmanship-as-over-200-booths-bring-festive-cheer-to-three-cities"},
   {title:"2026 繽紛耶誕玩台北", city:"taipei", start:"2026-12-04", end:"2027-01-03",
-   place:"台北市 17 大百貨體系、80 處以上耶誕燈飾（臺北市）", price:"免費參觀",
+   place:"台北市 17 大百貨體系、80 處以上耶誕燈飾（臺北市）", price:"免費參觀", free:true,
    desc:"以「尋光夢境」為主題串聯全市燈飾與 40 場以上展演，加入 LINE 官方帳號賞燈集章可抽好禮。",
    url:"https://www.taipeixmas2026.com/"},
   {title:"2026 華山聖誕村：好事再發生", city:"taipei", start:"2026-11-28", end:"2027-01-03",
-   place:"華山1914文化創意產業園區（台北市中正區八德路一段1號）", price:"園區公共空間免費，個別活動另計",
+   place:"華山1914文化創意產業園區（台北市中正區八德路一段1號）", price:"園區公共空間免費，個別活動另計", free:true,
    desc:"百年酒廠舊酒瓶打造的酒瓶聖誕樹，12/24–12/27 另有愛手創聖誕市集。",
    url:"https://www.huashan1914.com/news/2026%E8%8F%AF%E5%B1%B1%E8%81%96%E8%AA%95%E6%9D%91"},
   {title:"華泰名品城聖誕村 Christmas Wonderland", city:"taoyuan", start:"2026-11-19", end:"2027-01-03",
-   place:"GLORIA OUTLETS 華泰名品城（桃園市中壢區春德路189號）", price:"免費參觀",
+   place:"GLORIA OUTLETS 華泰名品城（桃園市中壢區春德路189號）", price:"免費參觀", free:true,
    desc:"復古馬戲主題、20 公尺穿越耶誕樹、36 攤耶誕市集與每日飄雪燈音秀。（連結為主辦單位官網活動列表）",
    url:"https://www.gloriaoutlets.com/chi/news_list/"},
   {title:"愛在基隆・聖誕奇遇 LOVE CHRISTMAS", city:"keelung", start:"2026-12-06", end:"2027-01-10",
-   place:"基隆海洋廣場（基隆市仁愛區忠一路港邊）", price:"免費參觀",
+   place:"基隆海洋廣場（基隆市仁愛區忠一路港邊）", price:"免費參觀", free:true,
    desc:"17 公尺高沉浸式聖誕樹，外側冬日雪花、內部春日花園，每日 17:30–23:00 亮燈。",
    url:"https://klctb.klcg.gov.tw/News_Content.aspx?n=7488&s=19282"}
 ];
 
-var state = {city:"all", query:"", events:[], loaded:false};
+var state = {city:"all", query:"", freeOnly:false, events:[], loaded:false};
 
 function today0(){ var d=new Date(); d.setHours(0,0,0,0); return d; }
 function parseDate(s){
@@ -213,11 +221,14 @@ function cardHTML(ev){
   var live = ev.start && ev.end && ev.start<=t && t<=ev.end;
   var tags = '<span class="tag city-'+ev.city+'">'+cityLabel(ev.city)+'</span>';
   if(ev.cat) tags += '<span class="tag cat">'+esc(ev.cat)+'</span>';
+  if(ev.free) tags += '<span class="tag free">免費</span>';
   if(live) tags += '<span class="tag live">進行中</span>';
   var img = ev.image ? '<img src="'+esc(ev.image)+'" alt="" loading="lazy" onerror="this.remove()">' : "";
   var meta = '<div class="meta">📅 <b>'+fmtRange(ev.start,ev.end)+'</b>';
   if(ev.place) meta += '<br>📍 '+esc(ev.place);
-  if(ev.price) meta += '<br>🎫 '+esc(cleanText(ev.price,80));
+  if(ev.price) meta += '<br>🎫 '+esc(cleanText(ev.price,80).replace(/\+/g," ").replace(/;/g,"、"));
+  else if(ev.free) meta += '<br>🎫 免費';
+  else meta += '<br>🎫 票價未標示';
   meta += '</div>';
   var desc = ev.desc ? '<p class="desc">'+esc(cleanText(ev.desc,140))+'</p>' : "";
   var go = ev.url
@@ -231,21 +242,33 @@ function renderPills(){
   var t = today0(), horizon = new Date(t); horizon.setDate(horizon.getDate()+31);
   var feat = FEATURED.filter(function(f){
     return parseDate(f.end)>=t && parseDate(f.start)<=horizon; });
-  var counts = {all:state.events.length + feat.length};
-  state.events.forEach(function(e){ counts[e.city]=(counts[e.city]||0)+1; });
-  feat.forEach(function(f){ counts[f.city]=(counts[f.city]||0)+1; });
-  document.getElementById("pills").innerHTML = CITIES.map(function(c){
+  var pool = state.events.concat(feat);
+  var counts = {all:0}, freeCount = 0;
+  pool.forEach(function(e){
+    if(e.free && (state.city==="all" || e.city===state.city)) freeCount++;
+    if(state.freeOnly && !e.free) return;
+    counts.all++; counts[e.city]=(counts[e.city]||0)+1;
+  });
+  var html = CITIES.map(function(c){
     var n = state.loaded ? '<span class="n">'+(counts[c.key]||0)+'</span>' : "";
     return '<button type="button" class="pill" data-city="'+c.key+'" aria-pressed="'+
       (state.city===c.key)+'">'+c.label+n+'</button>';
   }).join("");
-  Array.prototype.forEach.call(document.querySelectorAll(".pill"),function(b){
+  html += '<span class="sep" aria-hidden="true"></span>' +
+    '<button type="button" class="pill free-toggle" id="freeToggle" aria-pressed="'+state.freeOnly+'">免費' +
+    (state.loaded ? '<span class="n">'+freeCount+'</span>' : "") + '</button>';
+  document.getElementById("pills").innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll(".pill[data-city]"),function(b){
     b.addEventListener("click",function(){ state.city=b.dataset.city; renderPills(); render(); });
+  });
+  document.getElementById("freeToggle").addEventListener("click",function(){
+    state.freeOnly = !state.freeOnly; renderPills(); render();
   });
 }
 
 function matchFilter(ev){
   if(state.city!=="all" && ev.city!==state.city) return false;
+  if(state.freeOnly && !ev.free) return false;
   if(state.query){
     var hay = (ev.title+" "+(ev.place||"")).toLowerCase();
     if(hay.indexOf(state.query.toLowerCase())===-1) return false;
@@ -257,7 +280,7 @@ function render(){
   var t = today0(), horizon = new Date(t); horizon.setDate(horizon.getDate()+31);
   var feat = FEATURED.map(function(f){
     return {title:f.title, city:f.city, cat:"精選", start:parseDate(f.start), end:parseDate(f.end),
-      place:f.place, price:f.price, desc:f.desc, url:f.url, image:""};
+      place:f.place, price:f.price, free:!!f.free, desc:f.desc, url:f.url, image:""};
   }).filter(function(f){ return f.end>=t && f.start<=horizon && matchFilter(f); })
     .sort(function(a,b){ return a.end-b.end; });
   document.getElementById("featuredGrid").innerHTML = feat.map(cardHTML).join("");
@@ -268,8 +291,22 @@ function render(){
   var empty = document.getElementById("empty");
   if(state.loaded && !list.length){
     empty.hidden = false;
-    empty.innerHTML = "這個篩選下目前沒有符合的活動。<br>換個縣市或清除搜尋字詞再看看，或按「↻ 重新整理」重新抓取。";
+    empty.innerHTML = "這個篩選下目前沒有符合的活動。<br>換個縣市、取消「免費」篩選或清除搜尋字詞再看看，或按「↻ 重新整理」重新抓取。";
   } else empty.hidden = true;
+}
+
+/* 免費判定：票價明示免費/0元，或未售票（onSales=N，如公立博物館免費展覽）；
+   有售票但票價空白＝票價未標示，不算免費（除非描述明寫免費入場等）。 */
+function isFreeEvent(price, onSales, desc){
+  var p = cleanText(price||"");
+  if(p){
+    if(/^(票價)?\s*0\s*元?$/.test(p)) return true;
+    if(/免費|免門票|免票入場|自由入場/.test(p) && !/[1-9]\d*\s*元|[+;]\s*[1-9]/.test(p)) return true;
+    return false;
+  }
+  if(onSales==="N") return true;
+  return /免費入場|免費參觀|免費參加|免費展出|免門票|門票免費|免費開放|自由入場/
+    .test(cleanText(desc||""));
 }
 
 function normalize(raw, catKey){
@@ -280,18 +317,19 @@ function normalize(raw, catKey){
     if(!start || !end) return;
     if(end < t || start > horizon) return;
     var infos = Array.isArray(r.showInfo) ? r.showInfo : [];
-    var city = null, place = "", price = "";
+    var city = null, place = "", price = "", onSales = "";
     for(var i=0;i<infos.length;i++){
       var loc = (infos[i].location||"") + " " + (infos[i].locationName||"");
       var c = cityOf(loc);
       if(c){ city=c; place=(infos[i].locationName||"") + (infos[i].location ? "（"+infos[i].location+"）" : "");
-             price = infos[i].price||""; break; }
+             price = infos[i].price||""; onSales = infos[i].onSales||""; break; }
     }
     if(!city) return;
     var url = r.sourceWebPromote || r.webSales || "";
     if(url && !/^https?:\/\//i.test(url)) url = "";
     out.push({uid:r.UID||r.title, title:r.title||"（未命名活動）", city:city,
       cat:CAT_LABEL[catKey]||"", start:start, end:end, place:place, price:price,
+      free:isFreeEvent(price, onSales, r.descriptionFilterHtml||""),
       desc:r.descriptionFilterHtml||"", image:r.imageUrl||"", url:url});
   });
   return out;
